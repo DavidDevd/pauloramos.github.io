@@ -1,6 +1,5 @@
-import { archivo, plexMono } from "@/app/fonts";
-import { Footer } from "@/components/layout/footer";
-import { Rail } from "@/components/layout/rail";
+import { anton, caveatBrush, interTight, plexMono } from "@/app/fonts";
+import { DocumentShell } from "@/components/layout/document-shell";
 import { siteConfig } from "@/config/site";
 import { profile } from "@/data/profile";
 import { getBuildInfo } from "@/lib/build-info";
@@ -19,7 +18,7 @@ function personJsonLd(locale: Locale) {
     "@context": "https://schema.org",
     "@type": "Person",
     name: profile.name,
-    jobTitle: profile.role,
+    jobTitle: profile.roleByLocale[locale],
     url: `${siteConfig.url}${locale === "en-US" ? "/en/" : "/"}`,
     email: `mailto:${profile.email}`,
     address: {
@@ -30,15 +29,29 @@ function personJsonLd(locale: Locale) {
     },
     sameAs: [profile.github, profile.linkedin],
     knowsAbout: [
+      "Fullstack Development",
+      "TypeScript",
+      "JavaScript",
+      "React",
+      "Next.js",
+      "Python",
+      "FastAPI",
+      "Java",
+      "PostgreSQL",
+      "MySQL",
       "DevOps",
+      "Microsoft Azure",
       "AWS",
-      "Terraform",
-      "Kubernetes",
       "Docker",
+      "Kubernetes",
+      "Terraform",
       "CI/CD",
-      "Ansible",
-      "Prometheus",
-      "Grafana",
+      "Linux",
+      "Observability",
+      "LLM Agents",
+      "RAG",
+      "Guardrails",
+      "LLMOps",
     ],
   };
 }
@@ -56,11 +69,19 @@ export function RootDocument({ locale, children }: RootDocumentProps) {
   const build = getBuildInfo();
 
   return (
-    <html lang={locale} className={cn(archivo.variable, plexMono.variable)}>
+    <html
+      lang={locale}
+      className={cn(
+        interTight.variable,
+        caveatBrush.variable,
+        anton.variable,
+        plexMono.variable,
+      )}
+    >
       <body>
         <a
           href="#main"
-          className="fixed left-4 top-4 z-50 -translate-y-24 rounded-md bg-signal px-4 py-2 font-medium text-signal-fg transition-transform focus:translate-y-0"
+          className="fixed left-4 top-4 z-50 -translate-y-24 rounded-md bg-white px-4 py-2 font-semibold text-[#0d0f0e] shadow-md transition-transform focus:translate-y-0"
         >
           {skipLabel[locale]}
         </a>
@@ -74,19 +95,9 @@ export function RootDocument({ locale, children }: RootDocumentProps) {
             ),
           }}
         />
-        <div className="lg:flex">
-          <Rail />
-          <div className="min-w-0 flex-1">
-            <main
-              id="main"
-              tabIndex={-1}
-              className="mx-auto w-full max-w-[1120px] px-5 outline-none sm:px-8 lg:px-14"
-            >
-              {children}
-            </main>
-            <Footer locale={locale} build={build} />
-          </div>
-        </div>
+        <DocumentShell locale={locale} build={build}>
+          {children}
+        </DocumentShell>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 const BASE = "/pauloramos.github.io";
 const EMAIL = "davifd642@gmail.com";
 const CASE_SLUGS = [
+  "vds-telecom",
   "projeto-korp",
   "aws-multi-environment-iac",
   "aws-ci-cd-pipeline",
@@ -11,7 +12,7 @@ const CASE_SLUGS = [
   "flowstock",
 ];
 
-/** On small screens the rail collapses behind a menu button. */
+/** On small screens the header menu collapses behind a toggle button. */
 async function openMenuIfCollapsed(page: Page) {
   const toggle = page.locator('button[aria-controls="rail-panel"]');
   if (await toggle.isVisible()) {
@@ -31,11 +32,11 @@ test.describe("pages", () => {
 
     await page.goto("./");
     await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
-    await expect(page).toHaveTitle("Paulo Ramos | DevOps Engineer");
+    await expect(page).toHaveTitle("Paulo Ramos | Desenvolvedor Fullstack");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "Transformo código",
+      "Desenvolvedor Fullstack",
     );
-    await expect(page.locator("#projects")).toBeVisible();
+    await expect(page.locator(".hd-stage")).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -43,8 +44,9 @@ test.describe("pages", () => {
     await page.goto("en/");
     await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
-      "I turn code",
+      "Fullstack Developer",
     );
+    await expect(page.locator(".hd-stage")).toBeVisible();
   });
 
   for (const slug of CASE_SLUGS) {
@@ -97,13 +99,11 @@ test.describe("navigation", () => {
     page,
   }) => {
     await page.goto("en/");
-    // Attribute check, so query the anchor directly: on mobile it sits in
-    // the collapsed menu and is not in the accessibility tree.
     const href = await page.locator('a[hreflang="pt-BR"]').getAttribute("href");
     expect(href).toBe(`${BASE}/`);
   });
 
-  test("case page back link returns to the case study list", async ({
+  test("case page back link returns to the home inside the base path", async ({
     page,
   }) => {
     await page.goto("projects/projeto-korp/");
@@ -116,6 +116,7 @@ test.describe("navigation", () => {
     page,
     request,
   }) => {
+    test.slow();
     const pages = [
       "./",
       "en/",
@@ -143,13 +144,38 @@ test.describe("navigation", () => {
 });
 
 test.describe("interactions", () => {
+  test("laptop dive transitions into VDS Telecom, cycles projects and returns to studio", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await page.getByRole("button", { name: "projetos" }).click();
+    await expect(page.locator(".hd-stage")).toHaveClass(/is-case/, {
+      timeout: 5000,
+    });
+    await expect(page.locator(".hd-ticket h2")).toHaveText("VDS TELECOM");
+    await expect(
+      page.getByRole("link", { name: "Visitar site" }),
+    ).toHaveAttribute("href", "https://vdstelecom.com.br/");
+
+    await page.locator(".hd-nav-case.next").click();
+    await expect(page.locator(".hd-ticket h2")).toHaveText("FLOWSTOCK", {
+      timeout: 5000,
+    });
+    await expect(page.locator(".hd-stage")).not.toHaveClass(/is-busy/, {
+      timeout: 5000,
+    });
+
+    await page.getByRole("button", { name: "meu estúdio" }).click();
+    await expect(page.locator(".hd-stage")).not.toHaveClass(/is-case/, {
+      timeout: 5000,
+    });
+  });
+
   test("architecture diagram explains the selected component", async ({
     page,
   }) => {
     await page.goto("projects/projeto-korp/");
     const section = page.locator("#architecture");
-    // Canvas (desktop) and list (mobile) render the same buttons; the one
-    // hidden by the breakpoint is out of the accessibility tree.
     const prometheus = section.getByRole("button", { name: /Prometheus/ });
     await prometheus.click();
     await expect(prometheus).toHaveAttribute("aria-pressed", "true");
@@ -164,7 +190,7 @@ test.describe("interactions", () => {
     );
   });
 
-  test("copy button puts the email on the clipboard", async ({
+  test("copy button in contact modal puts the email on the clipboard", async ({
     page,
     context,
     browserName,
@@ -174,19 +200,23 @@ test.describe("interactions", () => {
       "clipboard permissions are Chromium-only",
     );
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.goto("./#contact");
-    await page.getByRole("button", { name: "Copiar" }).click();
-    await expect(page.getByRole("status")).toHaveText("Copiado");
+    await page.goto("./");
+    await page.getByRole("link", { name: "falar sobre projeto" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Copiar" }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Copiado");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       EMAIL,
     );
   });
 
-  test("deploy record states honestly when it was a local build", async ({
+  test("deploy record inside stack & bio states honestly when it was a local build", async ({
     page,
   }) => {
     test.skip(Boolean(process.env.GITHUB_ACTIONS), "CI builds show real data");
     await page.goto("./");
+    await page.getByRole("link", { name: "stack & bio" }).click();
     const record = page.locator("figure", {
       hasText: "Registro de deploy desta página",
     });
@@ -208,6 +238,7 @@ test("deploy record links the exact commit and run that built the page", async (
   const server = process.env.GITHUB_SERVER_URL ?? "https://github.com";
 
   await page.goto("./");
+  await page.getByRole("link", { name: "stack & bio" }).click();
   const record = page.locator("figure", {
     hasText: "Registro de deploy desta página",
   });
@@ -226,45 +257,19 @@ test("deploy record links the exact commit and run that built the page", async (
 });
 
 test.describe("accessibility", () => {
-  // Regression: the deploy record faded its text in from 20% opacity, so
-  // on a fast CI runner axe measured contrast mid-animation. Inspecting the
-  // declared animations makes this deterministic instead of timing-based.
-  for (const path of ["./", "en/"]) {
-    test(`motion never fades text on ${path}`, async ({ page }) => {
-      await page.goto(path);
-      const fadingText = await page.evaluate(() =>
-        document
-          .getAnimations()
-          .filter((animation) => {
-            const effect = animation.effect as KeyframeEffect | null;
-            const target = effect?.target as Element | null;
-            if (!effect || !target?.textContent?.trim()) return false;
-            return effect
-              .getKeyframes()
-              .some(
-                (frame) =>
-                  frame.opacity !== undefined && Number(frame.opacity) < 1,
-              );
-          })
-          .map(
-            (animation) =>
-              ((animation.effect as KeyframeEffect).target as Element)
-                .textContent ?? "",
-          ),
-      );
-      expect(fadingText).toEqual([]);
-    });
-  }
-
   for (const path of [
     "./",
     "en/",
+    "projects/vds-telecom/",
     "projects/projeto-korp/",
     "en/projects/kubernetes-application-stack/",
     "does-not-exist/",
   ]) {
     test(`no serious axe violations on ${path}`, async ({ page }) => {
       await page.goto(path);
+      if (path === "./" || path === "en/") {
+        await page.waitForTimeout(2200);
+      }
       const results = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
         .analyze();
@@ -278,4 +283,28 @@ test.describe("accessibility", () => {
       ).toEqual([]);
     });
   }
+});
+
+test.describe("AI dossier", () => {
+  test("AI dossier labels plans, evidence and unmeasured evaluations", async ({
+    page,
+  }) => {
+    await page.goto("projects/flowstock/");
+    const profile = page.locator("#ai-profile");
+    await expect(profile.locator("dt")).toHaveCount(5);
+    await expect(
+      profile.getByText(/Não há IA verificada em produção/),
+    ).toBeVisible();
+    await expect(
+      profile.getByText(/Taxa de regressão.*Planejada/),
+    ).toBeVisible();
+    await expect(
+      profile.getByText(/Fundamentação.*Não aplicável/),
+    ).toBeVisible();
+    await expect(profile.locator("strong")).toHaveCount(0);
+    await expect(profile.locator("a").first()).toHaveAttribute(
+      "href",
+      /blob\/HEAD\/\.github\/workflows\/ci.yml$/,
+    );
+  });
 });

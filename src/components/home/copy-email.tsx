@@ -41,7 +41,7 @@ export function CopyEmail({ email, labels }: CopyEmailProps) {
       <button
         type="button"
         onClick={copy}
-        className="inline-flex h-9 items-center gap-2 rounded-md border border-line-strong px-3 text-sm font-medium text-fg transition-colors hover:border-fg/50 hover:bg-surface"
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-md border border-line-strong bg-raised px-4 font-mono text-xs font-medium uppercase tracking-wider text-fg transition-all hover:border-signal hover:text-signal hover:shadow-gp-hover"
       >
         <Icon
           name={state === "copied" ? "check" : "copy"}

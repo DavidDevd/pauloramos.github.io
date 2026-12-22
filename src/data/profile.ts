@@ -2,7 +2,15 @@ import type { Education, Experience } from "@/types";
 
 export const profile = {
   name: "Paulo Ramos",
-  role: "DevOps Engineer",
+  role: "Fullstack Developer",
+  roleByLocale: {
+    "pt-BR": "Desenvolvedor Fullstack",
+    "en-US": "Fullstack Developer",
+  },
+  subtitleByLocale: {
+    "pt-BR": "Fullstack · DevOps & Cloud · IA Aplicada",
+    "en-US": "Fullstack · DevOps & Cloud · Applied AI",
+  },
   email: "davifd642@gmail.com",
   whatsapp: {
     display: "+55 71 99269-3940",
@@ -40,11 +48,17 @@ export const experience: readonly Experience[] = [
     end: null,
     summary: {
       "pt-BR":
-        "Operação real: diagnóstico de incidentes de conectividade e serviços de rede, com responsabilidade por restaurar o serviço e escalar com contexto técnico.",
+        "Operação real e desenvolvimento web: diagnóstico de incidentes de conectividade e redes em produção, além do desenvolvimento do site oficial em produção da provedora (vdstelecom.com.br).",
       "en-US":
-        "Real operations: diagnosing connectivity and network-service incidents, owning service restoration and escalating with technical context.",
+        "Real operations and web development: diagnosing production connectivity and network incidents, plus building the ISP's live production website (vdstelecom.com.br).",
     },
     responsibilities: [
+      {
+        "pt-BR":
+          "Desenvolvimento do site oficial em produção da provedora (vdstelecom.com.br) com Next.js, Tailwind CSS, planos por cidade e consulta de cobertura.",
+        "en-US":
+          "Built the ISP's live production website (vdstelecom.com.br) with Next.js, Tailwind CSS, city-based plans and coverage availability checks.",
+      },
       {
         "pt-BR":
           "Troubleshooting de conectividade e redes TCP/IP em ambiente de produção.",
@@ -53,18 +67,18 @@ export const experience: readonly Experience[] = [
       },
       {
         "pt-BR":
-          "Diagnóstico e tratamento de incidentes, isolando a causa antes de agir.",
+          "Diagnóstico e tratamento de incidentes, isolando a causa antes de agir e escalando com evidências.",
         "en-US":
-          "Diagnosing and handling incidents, isolating the cause before acting.",
-      },
-      {
-        "pt-BR":
-          "Suporte operacional e escalonamento técnico com evidências para os times responsáveis.",
-        "en-US":
-          "Operational support and technical escalation with evidence for owning teams.",
+          "Diagnosing and handling incidents, isolating root cause before acting and escalating with evidence.",
       },
     ],
-    skills: ["TCP/IP", "Troubleshooting", "Incident response", "Diagnostics"],
+    skills: [
+      "Next.js",
+      "Tailwind CSS",
+      "TCP/IP",
+      "Troubleshooting",
+      "Incident response",
+    ],
   },
 ];
 

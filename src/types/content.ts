@@ -113,6 +113,8 @@ export type CaseStudy = {
   readonly tagline: LocalizedText;
   readonly category: LocalizedText;
   readonly repository: string;
+  /** Optional live production URL for deployed real-world projects. */
+  readonly liveUrl?: string;
   readonly problem: LocalizedText;
   readonly proves: LocalizedText;
   readonly stack: readonly string[];

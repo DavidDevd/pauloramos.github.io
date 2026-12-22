@@ -11,9 +11,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "tsc --noEmit",
+    "data:generate": "node scripts/export-portfolio-data.mjs",
+    "data:check": "node scripts/export-portfolio-data.mjs --check",
+    "verify:export": "node scripts/verify-static-export.mjs out",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm test",
+    "check": "pnpm lint && pnpm typecheck && pnpm format:check && pnpm data:check && pnpm test",
     "resume": "node scripts/resume/build-resume.mjs"
   },
   "dependencies": {

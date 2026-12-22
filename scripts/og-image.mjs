@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Renders the Open Graph card (public/og.png, 1200×630) shown when the site
+ * Renders the Open Graph card (public/og.png, 1200x630) shown when the site
  * is shared on LinkedIn, Slack or WhatsApp. Re-run after changing identity
  * copy: node scripts/og-image.mjs
  */
@@ -15,49 +15,67 @@ const html = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=IBM+Plex+Mono:wght@400;500&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Caveat+Brush&family=Inter+Tight:wght@500;600;700;900&display=block" rel="stylesheet">
 <style>
   * { box-sizing: border-box; margin: 0; }
   body {
     width: 1200px; height: 630px; overflow: hidden;
-    background: #1A1D22; color: #E8EAED;
-    font-family: Archivo, sans-serif;
-    display: grid; grid-template-columns: 1fr 360px; gap: 56px;
-    padding: 72px 80px;
+    background: linear-gradient(180deg, #0c3523 0%, #14503a 58%, #7fb79d 100%);
+    color: #fff;
+    font-family: "Inter Tight", sans-serif;
+    padding: 58px 72px;
+    display: flex; flex-direction: column; justify-content: space-between;
   }
-  .name { font-size: 76px; font-weight: 700; letter-spacing: -0.02em;
-          font-variation-settings: "wdth" 112; line-height: 1; }
-  .role { margin-top: 14px; font-size: 32px; color: #9DA6B1; }
-  .thesis { margin-top: 56px; font-size: 34px; line-height: 1.25; font-weight: 550;
-            font-variation-settings: "wdth" 106; max-width: 16em; }
-  .url { position: absolute; left: 80px; bottom: 64px; display: flex; align-items: center;
-         gap: 14px; font-family: "IBM Plex Mono", monospace; font-size: 22px; color: #9DA6B1; }
-  .dot { width: 14px; height: 14px; border-radius: 3px; background: #F6A623; }
-  .record { align-self: start; margin-top: 8px; border: 1px solid #323942; border-radius: 8px;
-            background: #21252B; padding: 26px 28px; }
-  .record h2 { font-size: 20px; font-weight: 600; margin-bottom: 18px; }
-  .row { display: flex; align-items: center; gap: 14px; font-size: 21px; padding: 7px 0; }
-  .check { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #4FBF85;
-           display: grid; place-items: center; }
-  .check::after { content: ""; width: 8px; height: 4px; border-left: 2px solid #4FBF85;
-                  border-bottom: 2px solid #4FBF85; transform: rotate(-45deg) translate(1px, -1px); }
-  .published { border-top: 1px solid #323942; margin-top: 10px; padding-top: 16px; font-weight: 600; }
+  .top { display: flex; gap: 16px; }
+  .tag {
+    background: #fff; color: #0d0f0e; font-weight: 700; font-size: 18px;
+    padding: 8px 18px; box-shadow: 0 3px 0 rgba(0,0,0,.22);
+  }
+  .hero { position: relative; margin-top: 12px; }
+  .wm {
+    font-size: 138px; font-weight: 900; line-height: 0.92; letter-spacing: -0.04em;
+    background: linear-gradient(180deg, #ffffff 0%, #f1f5f3 55%, rgba(215,230,222,0.35) 100%);
+    -webkit-background-clip: text; color: transparent;
+  }
+  .script {
+    font-family: "Caveat Brush", cursive; font-size: 62px; color: #fff;
+    transform: rotate(-6deg); display: inline-block; margin-top: -18px; margin-left: 16px;
+    text-shadow: 0 3px 16px rgba(0,0,0,.25);
+  }
+  .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; }
+  .sub { font-size: 26px; font-weight: 500; color: rgba(255,255,255,0.92); max-width: 620px; line-height: 1.3; }
+  .ticket {
+    position: relative; background: #fff; color: #0d0f0e; width: 360px; padding: 26px 32px 20px 38px;
+    border-radius: 3px; box-shadow: 0 18px 36px rgba(0,0,0,.3);
+  }
+  .hole { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #11402c; }
+  .tl { left: 10px; top: 10px; } .tr { right: 10px; top: 10px; }
+  .bl { left: 10px; bottom: 10px; } .br { right: 10px; bottom: 10px; }
+  .ticket h2 { font-family: Anton, sans-serif; font-size: 40px; font-weight: 400; line-height: 1; }
+  .row { text-align: right; font-size: 13px; font-weight: 700; padding: 5px 0 3px; border-bottom: 1.5px dotted #2a2a2a; }
 </style>
 </head>
 <body>
-  <main>
-    <p class="name">Paulo Ramos</p>
-    <p class="role">DevOps Engineer</p>
-    <p class="thesis">Transformo código em sistemas reproduzíveis, observáveis e prontos para operar.</p>
-  </main>
-  <aside class="record">
-    <h2>Registro de deploy</h2>
-    <div class="row"><span class="check"></span>Testes e lint</div>
-    <div class="row"><span class="check"></span>E2E e acessibilidade</div>
-    <div class="row"><span class="check"></span>Lighthouse</div>
-    <div class="row published"><span class="check"></span>Publicado</div>
-  </aside>
-  <p class="url"><span class="dot"></span>daviddevd.github.io/pauloramos.github.io</p>
+  <div class="top">
+    <span class="tag">meu estúdio</span>
+    <span class="tag">projetos</span>
+    <span class="tag">stack &amp; bio</span>
+  </div>
+  <div class="hero">
+    <div class="wm">PAULO RAMOS</div>
+    <div class="script">full-stack dev</div>
+  </div>
+  <div class="bottom">
+    <p class="sub">Desenvolvedor Fullstack construindo produtos ponta a ponta com DevOps, Cloud e IA Aplicada.</p>
+    <div class="ticket">
+      <span class="hole tl"></span><span class="hole tr"></span>
+      <span class="hole bl"></span><span class="hole br"></span>
+      <h2>FULLSTACK DEV</h2>
+      <div class="row">REACT · TYPESCRIPT · FASTAPI</div>
+      <div class="row">AWS · DOCKER · KUBERNETES</div>
+      <div class="row">AI AGENTS · RAG · 2026</div>
+    </div>
+  </div>
 </body>
 </html>`;
 

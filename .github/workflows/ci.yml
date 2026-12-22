@@ -45,11 +45,17 @@ jobs:
       - name: Formatting
         run: pnpm format:check
 
+      - name: Data contract and manifest check
+        run: pnpm data:check
+
       - name: Unit tests
         run: pnpm test
 
       - name: Static build
         run: pnpm build
+
+      - name: Verify static export and secret scan
+        run: pnpm verify:export
 
       - name: Install Playwright browser
         run: pnpm exec playwright install --with-deps chromium

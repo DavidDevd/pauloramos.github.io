@@ -10,7 +10,7 @@ type DeployRecordProps = {
 };
 
 const linkClass =
-  "rounded-sm text-fg underline decoration-line-strong underline-offset-4 hover:decoration-signal";
+  "rounded-sm text-signal underline decoration-signal/40 underline-offset-4 hover:decoration-signal";
 
 /**
  * The deploy record of the page being viewed. In CI it shows the real
@@ -26,15 +26,32 @@ export function DeployRecord({ build, copy, locale }: DeployRecordProps) {
   }).format(new Date(build.builtAt));
 
   return (
-    <figure className="rounded-md border border-line bg-surface">
-      <figcaption className="flex items-center justify-between gap-4 border-b border-line px-5 py-3.5">
-        <span className="text-sm font-medium text-fg">{copy.title}</span>
+    <figure className="gp-card overflow-hidden rounded-md">
+      <figcaption className="flex items-center justify-between gap-3 border-b border-line bg-raised/70 px-5 py-3.5">
+        <span className="inline-flex items-center gap-2 font-mono text-xs font-medium uppercase tracking-[0.12em] text-fg">
+          <Icon name="terminal" className="size-3.5 text-signal" />
+          {copy.title}
+        </span>
+        <span className="relative flex size-2 shrink-0" aria-hidden="true">
+          {build.isCi ? (
+            <span className="gp-pulse-ring absolute inline-flex size-full rounded-full bg-ok" />
+          ) : null}
+          <span
+            className={
+              build.isCi
+                ? "relative inline-flex size-2 rounded-full bg-ok"
+                : "relative inline-flex size-2 rounded-full bg-line-strong"
+            }
+          />
+        </span>
       </figcaption>
 
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-3 border-b border-line px-5 py-4 text-sm">
+      <dl className="grid grid-cols-2 gap-x-5 gap-y-3 border-b border-line px-5 py-4 text-xs sm:text-sm">
         <div>
-          <dt className="text-muted">{copy.commit}</dt>
-          <dd className="mt-0.5 font-mono">
+          <dt className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-muted">
+            {copy.commit}
+          </dt>
+          <dd className="mt-1 font-mono text-fg">
             {build.commitUrl && build.shortSha ? (
               <a href={build.commitUrl} className={linkClass}>
                 {build.shortSha}
@@ -45,20 +62,26 @@ export function DeployRecord({ build, copy, locale }: DeployRecordProps) {
           </dd>
         </div>
         <div>
-          <dt className="text-muted">{copy.builtAt}</dt>
-          <dd className="mt-0.5">
+          <dt className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-muted">
+            {copy.builtAt}
+          </dt>
+          <dd className="mt-1 font-mono text-xs text-fg">
             <time dateTime={build.builtAt}>{builtAt} UTC</time>
           </dd>
         </div>
         {build.isCi ? (
           <>
             <div>
-              <dt className="text-muted">{copy.branch}</dt>
-              <dd className="mt-0.5 font-mono">{build.branch}</dd>
+              <dt className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-muted">
+                {copy.branch}
+              </dt>
+              <dd className="mt-1 font-mono text-fg">{build.branch}</dd>
             </div>
             <div>
-              <dt className="text-muted">{copy.run}</dt>
-              <dd className="mt-0.5 font-mono">
+              <dt className="font-mono text-[0.7rem] uppercase tracking-[0.1em] text-muted">
+                {copy.run}
+              </dt>
+              <dd className="mt-1 font-mono">
                 {build.runUrl ? (
                   <a href={build.runUrl} className={linkClass}>
                     #{build.runId}
@@ -70,48 +93,55 @@ export function DeployRecord({ build, copy, locale }: DeployRecordProps) {
         ) : null}
       </dl>
 
-      <ol className="space-y-2.5 px-5 py-4 text-[0.9375rem]">
+      <ol className="space-y-2 px-5 py-4 text-sm">
         {copy.gates.map((gate, index) => (
           <li
             key={gate}
-            className="record-step flex items-center gap-3"
+            className="record-step flex items-center justify-between gap-3"
             style={{ "--step": index } as React.CSSProperties}
           >
-            {build.isCi ? (
-              <Icon
-                name="circleCheck"
-                className="record-check size-4 shrink-0 text-ok"
-              />
-            ) : (
-              <Icon
-                name="circle"
-                className="size-4 shrink-0 text-line-strong"
-              />
-            )}
-            <span>{gate}</span>
+            <span className="flex items-center gap-2.5 text-fg">
+              {build.isCi ? (
+                <Icon
+                  name="circleCheck"
+                  className="record-check size-4 shrink-0 text-ok"
+                />
+              ) : (
+                <Icon
+                  name="circle"
+                  className="size-4 shrink-0 text-line-strong"
+                />
+              )}
+              <span>{gate}</span>
+            </span>
+            <span className="font-mono text-[0.7rem] uppercase tracking-wider text-muted">
+              {build.isCi ? "PASS" : "GATE"}
+            </span>
           </li>
         ))}
         <li
-          className="record-step flex items-center gap-3 border-t border-line pt-3 font-medium"
+          className="record-step flex items-center gap-2.5 border-t border-line pt-3 font-medium text-fg"
           style={{ "--step": copy.gates.length } as React.CSSProperties}
         >
           {build.isCi ? (
             <Icon
               name="circleCheck"
-              className="record-check size-4 shrink-0 text-ok"
+              className="record-check size-4 shrink-0 text-pulse"
             />
           ) : (
             <Icon name="circle" className="size-4 shrink-0 text-line-strong" />
           )}
-          {build.isDeploy
-            ? copy.published
-            : build.isCi
-              ? copy.checkOnly
-              : copy.localTitle}
+          <span className={build.isDeploy ? "text-pulse" : "text-fg"}>
+            {build.isDeploy
+              ? copy.published
+              : build.isCi
+                ? copy.checkOnly
+                : copy.localTitle}
+          </span>
         </li>
       </ol>
 
-      <p className="border-t border-line px-5 py-3.5 text-sm text-muted">
+      <p className="border-t border-line bg-bg/50 px-5 py-3 text-xs leading-relaxed text-muted">
         {build.isCi ? copy.ciNote : copy.localNote}
       </p>
     </figure>

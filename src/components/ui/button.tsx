@@ -5,20 +5,22 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md font-medium transition-all duration-150 disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         primary:
-          "bg-signal text-signal-fg hover:bg-[#FFB84A] active:bg-[#E0951A]",
+          "bg-white font-semibold text-signal-fg shadow-gp-signal hover:bg-signal active:translate-y-px",
+        pulse:
+          "bg-signal font-semibold text-signal-fg hover:bg-white active:translate-y-px",
         outline:
-          "border border-line-strong text-fg hover:border-fg/50 hover:bg-surface",
-        ghost: "text-muted hover:bg-surface hover:text-fg",
+          "border border-line-strong bg-surface/80 text-fg hover:border-signal/80 hover:bg-raised hover:text-fg",
+        ghost: "text-muted hover:bg-raised hover:text-fg",
       },
       size: {
-        sm: "h-9 px-3 text-sm",
+        sm: "h-9 px-3.5 text-sm",
         md: "h-10 px-4 text-[0.9375rem]",
-        lg: "h-12 px-5 text-[0.9375rem]",
+        lg: "h-12 px-6 text-[0.9375rem]",
         icon: "size-10",
       },
     },

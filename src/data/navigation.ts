@@ -6,7 +6,7 @@ export const navigationData = {
   "pt-BR": {
     links: [
       { label: "Projetos", href: "#projects" },
-      { label: "Princípios", href: "#principles" },
+      { label: "Especialidades", href: "#pillars" },
       { label: "Stack", href: "#stack" },
       { label: "Trajetória", href: "#journey" },
       { label: "Contato", href: "#contact" },
@@ -49,7 +49,7 @@ export const navigationData = {
   "en-US": {
     links: [
       { label: "Projects", href: "#projects" },
-      { label: "Principles", href: "#principles" },
+      { label: "Specialties", href: "#pillars" },
       { label: "Stack", href: "#stack" },
       { label: "Journey", href: "#journey" },
       { label: "Contact", href: "#contact" },

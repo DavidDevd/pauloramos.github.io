@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://daviddevd.github.io/pauloramos.github.io/data/portfolio.schema.json",
+  "title": "Portfolio Fullstack + DevOps Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "positioning", "projects", "summary"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "positioning": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "targetTrack",
+        "headline",
+        "valueProposition",
+        "corePillars"
+      ],
+      "properties": {
+        "targetTrack": { "const": "fullstack-devops" },
+        "headline": { "$ref": "#/$defs/LocalizedText" },
+        "valueProposition": { "$ref": "#/$defs/LocalizedText" },
+        "corePillars": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label"],
+            "properties": {
+              "id": { "$ref": "#/$defs/StackLayer" },
+              "label": { "$ref": "#/$defs/LocalizedText" }
+            }
+          }
+        }
+      }
+    },
+    "projects": { "type": "array", "items": { "$ref": "#/$defs/Project" } },
+    "summary": {
+      "type": "object",
+      "required": [
+        "totalProjects",
+        "matchingProjects",
+        "countByLayer",
+        "countByDomain",
+        "countByMaturity",
+        "fullstackCapableCount",
+        "ciCdAutomatedCount",
+        "supplyChainHardenedCount",
+        "observabilityEnabledCount",
+        "availableStackTerms",
+        "capabilityMatrix",
+        "aiSummary"
+      ],
+      "properties": { "aiSummary": { "$ref": "#/$defs/AIDistributionSummary" } }
+    }
+  },
+  "$defs": {
+    "LocalizedText": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pt-BR", "en-US"],
+      "properties": {
+        "pt-BR": { "type": "string", "minLength": 1 },
+        "en-US": { "type": "string", "minLength": 1 }
+      }
+    },
+    "StackLayer": {
+      "type": "string",
+      "enum": [
+        "frontend",
+        "backend",
+        "infra",
+        "ci_cd",
+        "observability",
+        "security"
+      ]
+    },
+    "ProjectDomain": {
+      "type": "string",
+      "enum": [
+        "fullstack-ops",
+        "platform",
+        "cloud-iac",
+        "delivery",
+        "orchestration"
+      ]
+    },
+    "DevOpsMaturityLevel": {
+      "type": "string",
+      "enum": ["foundational", "operational", "hardened", "production-grade"]
+    },
+    "RoleAlignmentTag": {
+      "type": "string",
+      "enum": [
+        "fullstack-devops",
+        "platform-engineering",
+        "cloud-infra",
+        "sre-reliability",
+        "devsecops"
+      ]
+    },
+    "AILayer": {
+      "type": "string",
+      "enum": ["agents", "rag", "evaluations", "guardrails", "llmops"]
+    },
+    "AICapabilityStatus": {
+      "type": "string",
+      "enum": ["verified", "partial", "planned", "none"]
+    },
+    "AIEvaluationMetricStatus": {
+      "type": "string",
+      "enum": ["verified", "planned", "not_applicable"]
+    },
+    "AIEvaluationMetric": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "label", "status"],
+      "properties": {
+        "key": { "type": "string", "minLength": 1 },
+        "label": { "$ref": "#/$defs/LocalizedText" },
+        "status": { "$ref": "#/$defs/AIEvaluationMetricStatus" },
+        "value": { "type": ["number", "string", "boolean"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "source": {
+          "type": "string",
+          "enum": ["verified-repo", "ci-gate", "derived-dataset"]
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AIAgentCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "orchestrationPatterns",
+        "toolsAndMcp",
+        "memoryStrategy",
+        "humanInTheLoop",
+        "failureAndRetryControls"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/AICapabilityStatus" },
+        "orchestrationPatterns": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "toolsAndMcp": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "memoryStrategy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "humanInTheLoop": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "failureAndRetryControls": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AIRagCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "chunkingStrategy",
+        "retrievalStrategy",
+        "sources",
+        "embeddingsAndIndexes",
+        "citations",
+        "freshnessPolicy"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/AICapabilityStatus" },
+        "chunkingStrategy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "retrievalStrategy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "sources": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "embeddingsAndIndexes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "citations": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "freshnessPolicy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AIEvaluationCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "capturedPolicy",
+        "suitesAndDatasets",
+        "verifiedMetrics",
+        "ciRegressionGates"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/AICapabilityStatus" },
+        "capturedPolicy": { "const": "verified-only" },
+        "suitesAndDatasets": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "verifiedMetrics": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AIEvaluationMetric" }
+        },
+        "ciRegressionGates": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AIGuardrailsCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "inputOutputValidation",
+        "piiAndSecretsControls",
+        "promptInjectionDefenses",
+        "costAndTokenLimits",
+        "deterministicFallback"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/AICapabilityStatus" },
+        "inputOutputValidation": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "piiAndSecretsControls": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "promptInjectionDefenses": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "costAndTokenLimits": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "deterministicFallback": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AILLMOpsCapability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "tracingAndObservability",
+        "promptAndModelVersioning",
+        "rollbackStrategy"
+      ],
+      "properties": {
+        "status": { "$ref": "#/$defs/AICapabilityStatus" },
+        "tracingAndObservability": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "promptAndModelVersioning": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "rollbackStrategy": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "AICapabilityProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "overallStatus",
+        "summary",
+        "activeLayers",
+        "agents",
+        "rag",
+        "evaluations",
+        "guardrails",
+        "llmops"
+      ],
+      "properties": {
+        "overallStatus": { "$ref": "#/$defs/AICapabilityStatus" },
+        "summary": { "$ref": "#/$defs/LocalizedText" },
+        "activeLayers": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/AILayer" }
+        },
+        "agents": { "$ref": "#/$defs/AIAgentCapability" },
+        "rag": { "$ref": "#/$defs/AIRagCapability" },
+        "evaluations": { "$ref": "#/$defs/AIEvaluationCapability" },
+        "guardrails": { "$ref": "#/$defs/AIGuardrailsCapability" },
+        "llmops": { "$ref": "#/$defs/AILLMOpsCapability" }
+      }
+    },
+    "AIDistributionSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "projectsWithAICount",
+        "plannedAICount",
+        "countByAILayer",
+        "countByVerifiedOrPartialAILayer",
+        "countByAIStatus",
+        "ragEnabledCount",
+        "guardrailsEnabledCount",
+        "evaluationsVerifiedCount"
+      ],
+      "properties": {
+        "projectsWithAICount": { "type": "integer", "minimum": 0 },
+        "plannedAICount": { "type": "integer", "minimum": 0 },
+        "countByAILayer": { "type": "object" },
+        "countByVerifiedOrPartialAILayer": { "type": "object" },
+        "countByAIStatus": { "type": "object" },
+        "ragEnabledCount": { "type": "integer", "minimum": 0 },
+        "guardrailsEnabledCount": { "type": "integer", "minimum": 0 },
+        "evaluationsVerifiedCount": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ArchitectureTradeoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "impact",
+        "mitigation",
+        "layer",
+        "severity",
+        "knownGap"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "title": { "$ref": "#/$defs/LocalizedText" },
+        "impact": { "$ref": "#/$defs/LocalizedText" },
+        "mitigation": { "$ref": "#/$defs/LocalizedText" },
+        "layer": { "$ref": "#/$defs/StackLayer" },
+        "severity": { "type": "string", "enum": ["low", "medium", "high"] },
+        "knownGap": { "type": "boolean" },
+        "evidencePath": { "type": "string", "minLength": 1 }
+      }
+    },
+    "Project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "slug",
+        "shortTitle",
+        "title",
+        "summary",
+        "problem",
+        "proves",
+        "repository",
+        "featured",
+        "updatedAt",
+        "complexityScore",
+        "roleFitScore",
+        "domain",
+        "stackLayers",
+        "roleTags",
+        "stack",
+        "fullstack",
+        "devops",
+        "tradeoffs",
+        "deploymentProof",
+        "metrics",
+        "caseStudyRef"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "slug": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$" },
+        "shortTitle": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "title": { "$ref": "#/$defs/LocalizedText" },
+        "summary": { "$ref": "#/$defs/LocalizedText" },
+        "problem": { "$ref": "#/$defs/LocalizedText" },
+        "proves": { "$ref": "#/$defs/LocalizedText" },
+        "repository": { "type": "string", "format": "uri" },
+        "featured": { "type": "boolean" },
+        "updatedAt": {
+          "type": "string",
+          "pattern": "^\\d{4}-(0[1-9]|1[0-2])$"
+        },
+        "complexityScore": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "roleFitScore": { "type": "number", "minimum": 0, "maximum": 100 },
+        "domain": { "$ref": "#/$defs/ProjectDomain" },
+        "stackLayers": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/StackLayer" }
+        },
+        "roleTags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/RoleAlignmentTag" }
+        },
+        "stack": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "fullstack": { "type": "object" },
+        "devops": { "type": "object" },
+        "aiMetadata": { "$ref": "#/$defs/AICapabilityProfile" },
+        "tradeoffs": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/ArchitectureTradeoff" }
+        },
+        "deploymentProof": { "type": "object" },
+        "metrics": { "type": "object" },
+        "caseStudyRef": { "type": "object" }
+      }
+    }
+  }
+}

@@ -1,17 +1,38 @@
-import { Archivo, IBM_Plex_Mono } from "next/font/google";
+import {
+  Anton,
+  Caveat_Brush,
+  IBM_Plex_Mono,
+  Inter_Tight,
+} from "next/font/google";
 
-/** Archivo is variable on weight and width; width is used for identity. */
-export const archivo = Archivo({
+/** Primary UI, editorial display and wordmark (variable 100-900). */
+export const interTight = Inter_Tight({
   subsets: ["latin"],
-  axes: ["wdth"],
+  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
   display: "swap",
-  variable: "--font-archivo",
+  variable: "--font-inter-tight",
 });
 
-/** Reserved for code identifiers: SHAs, ports, paths and commands. */
+/** Handwritten accent ("full-stack dev") over the hero wordmark. */
+export const caveatBrush = Caveat_Brush({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-caveat-brush",
+});
+
+/** Condensed impact display font for punched paper ticket titles. */
+export const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-anton",
+});
+
+/** Code identifiers, terminal output, SHAs, paths and telemetry metadata. */
 export const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   display: "swap",
   variable: "--font-plex-mono",
 });

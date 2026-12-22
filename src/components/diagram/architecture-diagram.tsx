@@ -120,10 +120,10 @@ export function ArchitectureDiagram({
         aria-pressed={isSelected}
         onClick={() => setSelectedId(node.id)}
         className={cn(
-          "flex items-center gap-2.5 rounded-md border px-3 text-left transition-colors duration-150",
+          "flex items-center gap-2.5 rounded-md border px-3 text-left transition-all duration-150",
           isSelected
-            ? "border-signal bg-raised"
-            : "border-line-strong bg-surface hover:border-fg/40",
+            ? "border-signal bg-raised shadow-[0_0_16px_rgb(var(--signal)/0.25)]"
+            : "border-line-strong bg-surface/95 hover:border-signal/60",
           layout === "canvas"
             ? "absolute -translate-x-1/2 -translate-y-1/2"
             : "w-full py-2.5",
@@ -265,7 +265,7 @@ export function ArchitectureDiagram({
 
       <figcaption
         aria-live="polite"
-        className="mt-4 grid gap-x-10 gap-y-4 rounded-md border border-line bg-surface p-5 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]"
+        className="mt-4 grid gap-x-10 gap-y-4 rounded-md border border-line-strong bg-surface/95 p-5 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)]"
       >
         <div>
           <p className="font-semibold text-fg">{selected.label}</p>
@@ -329,7 +329,11 @@ export function ArchitectureDiagram({
           ) : null}
           {selected.evidence ? (
             <a
-              href={`${repository}/blob/HEAD/${selected.evidence}`}
+              href={
+                selected.evidence.startsWith("https://")
+                  ? selected.evidence
+                  : `${repository}/blob/HEAD/${selected.evidence}`
+              }
               target="_blank"
               rel="noopener noreferrer"
               className="mt-4 inline-flex max-w-full items-center gap-2 rounded-sm text-sm text-signal hover:underline"

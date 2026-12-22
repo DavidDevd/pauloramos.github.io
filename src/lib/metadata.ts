@@ -98,6 +98,6 @@ export function caseMetadata(caseStudy: CaseStudy, locale: Locale): Metadata {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#1A1D22",
+  themeColor: "#0b2f20",
   colorScheme: "dark",
 };

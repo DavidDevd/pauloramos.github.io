@@ -19,10 +19,10 @@ export function Contact({ locale }: { locale: Locale }) {
   const copy = homeCopy[locale].contact;
   const channels: Channel[] = [
     {
-      label: copy.whatsapp,
-      value: profile.whatsapp.display,
-      href: profile.whatsapp.href,
-      icon: "message",
+      label: copy.github,
+      value: profile.githubHandle,
+      href: profile.github,
+      icon: "github",
       external: true,
     },
     {
@@ -33,10 +33,10 @@ export function Contact({ locale }: { locale: Locale }) {
       external: true,
     },
     {
-      label: copy.github,
-      value: profile.githubHandle,
-      href: profile.github,
-      icon: "github",
+      label: copy.whatsapp,
+      value: profile.whatsapp.display,
+      href: profile.whatsapp.href,
+      icon: "message",
       external: true,
     },
     {
@@ -54,22 +54,35 @@ export function Contact({ locale }: { locale: Locale }) {
       aria-labelledby="contact-title"
       className="border-t border-line py-20 sm:py-24"
     >
-      <SectionIntro
-        id="contact-title"
-        title={copy.title}
-        description={copy.text}
-      />
-      <p className="mt-4 text-muted">
+      <div className="flex flex-wrap items-end justify-between gap-6">
+        <SectionIntro
+          id="contact-title"
+          eyebrow={copy.eyebrow}
+          title={copy.title}
+          description={copy.text}
+        />
+        <div className="inline-flex items-center gap-2.5 rounded-md border border-ok/40 bg-ok/10 px-3.5 py-2 font-mono text-xs text-ok">
+          <span className="relative flex size-2 shrink-0" aria-hidden="true">
+            <span className="gp-pulse-ring absolute inline-flex size-full rounded-full bg-ok" />
+            <span className="relative inline-flex size-2 rounded-full bg-ok" />
+          </span>
+          <span>{copy.availability}</span>
+        </div>
+      </div>
+
+      <p className="mt-4 font-mono text-xs uppercase tracking-[0.1em] text-muted">
         {profile.location.display[locale]} ({profile.location.timeZone})
       </p>
 
-      <div className="mt-12 overflow-hidden rounded-md border border-line">
-        <div className="flex flex-col gap-4 border-b border-line p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
+      <div className="gp-card mt-10 overflow-hidden rounded-md">
+        <div className="flex flex-col gap-5 border-b border-line bg-raised/40 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8">
           <div className="min-w-0">
-            <p className="text-sm text-muted">{copy.email}</p>
+            <p className="font-mono text-xs uppercase tracking-[0.12em] text-signal">
+              {copy.email}
+            </p>
             <a
               href={`mailto:${profile.email}`}
-              className="font-wide mt-1 block break-all rounded-sm text-[clamp(1.375rem,3.2vw,2.125rem)] font-semibold tracking-tight text-fg underline decoration-line-strong decoration-2 underline-offset-[6px] hover:decoration-signal"
+              className="font-display mt-2 block break-all rounded-sm text-[clamp(1.375rem,3.4vw,2.25rem)] font-bold tracking-tight text-fg underline decoration-line-strong decoration-2 underline-offset-[6px] transition-colors hover:text-signal hover:decoration-signal"
             >
               {profile.email}
             </a>
@@ -83,6 +96,7 @@ export function Contact({ locale }: { locale: Locale }) {
             }}
           />
         </div>
+
         <ul className="grid sm:grid-cols-2">
           {channels.map((channel, index) => (
             <li
@@ -98,20 +112,25 @@ export function Contact({ locale }: { locale: Locale }) {
                 {...(channel.external
                   ? { target: "_blank", rel: "noopener noreferrer" }
                   : {})}
-                className="flex items-center gap-4 p-6 transition-colors hover:bg-surface sm:px-8"
+                className="group flex items-center justify-between gap-4 p-6 transition-colors hover:bg-raised/70 sm:px-8"
               >
-                <Icon
-                  name={channel.icon}
-                  className="size-5 shrink-0 text-muted"
-                />
-                <span className="min-w-0">
-                  <span className="block text-sm text-muted">
-                    {channel.label}
+                <span className="flex min-w-0 items-center gap-4">
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-md border border-line-strong bg-bg text-muted transition-colors group-hover:border-signal group-hover:text-signal">
+                    <Icon name={channel.icon} className="size-5" />
                   </span>
-                  <span className="block truncate font-medium text-fg">
-                    {channel.value}
+                  <span className="min-w-0">
+                    <span className="block font-mono text-xs uppercase tracking-[0.08em] text-muted">
+                      {channel.label}
+                    </span>
+                    <span className="block truncate font-medium text-fg group-hover:text-signal">
+                      {channel.value}
+                    </span>
                   </span>
                 </span>
+                <Icon
+                  name="arrowUpRight"
+                  className="size-4 shrink-0 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-signal"
+                />
               </a>
             </li>
           ))}

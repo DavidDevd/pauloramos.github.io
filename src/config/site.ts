@@ -4,33 +4,46 @@ import type { Locale, SeoData } from "@/types";
 const domain = "daviddevd.github.io/pauloramos.github.io";
 const url = process.env.NEXT_PUBLIC_SITE_URL ?? `https://${domain}`;
 
-const title = `${profile.name} | ${profile.role}`;
+const titles: Record<Locale, string> = {
+  "pt-BR": `${profile.name} | Desenvolvedor Fullstack`,
+  "en-US": `${profile.name} | Fullstack Developer`,
+};
 
 const descriptions: Record<Locale, string> = {
   "pt-BR":
-    "Paulo Ramos, DevOps Engineer. Estudos de caso verificáveis em AWS, Terraform, Kubernetes, CI/CD, supply chain e observabilidade, com decisões, trade-offs e runbooks.",
+    "Paulo Ramos, Desenvolvedor Fullstack com domínio em DevOps, Cloud e IA Aplicada. Aplicações web de ponta a ponta, APIs escaláveis, arquitetura limpa, Azure/AWS, Kubernetes, Terraform e LLMOps verificáveis.",
   "en-US":
-    "Paulo Ramos, DevOps Engineer. Verifiable case studies in AWS, Terraform, Kubernetes, CI/CD, supply chain and observability, with decisions, trade-offs and runbooks.",
+    "Paulo Ramos, Fullstack Developer with DevOps, Cloud and Applied AI depth. End-to-end web applications, scalable APIs, clean architecture, Azure/AWS, Kubernetes, Terraform and verifiable LLMOps.",
 };
 
 const sharedKeywords = [
   "Paulo Ramos",
-  "DevOps Engineer",
-  "Platform Engineering",
-  "Cloud",
+  "Fullstack Developer",
+  "Desenvolvedor Fullstack",
+  "TypeScript",
+  "JavaScript",
+  "React",
+  "Next.js",
+  "Python",
+  "FastAPI",
+  "Java",
+  "PostgreSQL",
+  "MySQL",
+  "DevOps",
+  "Microsoft Azure",
   "AWS",
-  "Terraform",
-  "Kubernetes",
   "Docker",
+  "Kubernetes",
+  "Terraform",
   "CI/CD",
-  "GitHub Actions",
-  "Ansible",
-  "Prometheus",
-  "Grafana",
-  "SRE",
+  "AI Engineering",
+  "RAG",
+  "LLM Agents",
+  "LLMOps",
 ];
 
 function seoFor(locale: Locale): SeoData {
+  const title = titles[locale];
   const description = descriptions[locale];
   return {
     title,
@@ -38,8 +51,18 @@ function seoFor(locale: Locale): SeoData {
     description,
     keywords:
       locale === "pt-BR"
-        ? [...sharedKeywords, "Observabilidade", "Infraestrutura como código"]
-        : [...sharedKeywords, "Observability", "Infrastructure as Code"],
+        ? [
+            ...sharedKeywords,
+            "Arquitetura Limpa",
+            "Engenharia de IA",
+            "Observabilidade",
+          ]
+        : [
+            ...sharedKeywords,
+            "Clean Architecture",
+            "Applied AI",
+            "Observability",
+          ],
     canonicalPath: locale === "pt-BR" ? "/" : "/en/",
     openGraph: {
       title,
