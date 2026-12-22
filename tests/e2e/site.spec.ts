@@ -156,6 +156,9 @@ test.describe("interactions", () => {
     await expect(
       page.getByRole("link", { name: "Visitar site" }),
     ).toHaveAttribute("href", "https://vdstelecom.com.br/");
+    await expect(page.locator(".hd-stage")).not.toHaveClass(/is-busy/, {
+      timeout: 5000,
+    });
 
     await page.locator(".hd-nav-case.next").click();
     await expect(page.locator(".hd-ticket h2")).toHaveText("FLOWSTOCK", {
