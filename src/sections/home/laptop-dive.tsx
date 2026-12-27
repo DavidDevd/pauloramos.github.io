@@ -1,44 +1,38 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 
-import { CopyEmail } from "@/components/home/copy-email";
-import { DeployRecord } from "@/components/home/deploy-record";
+import { BadgeFace, DevBadge } from "@/components/home/dev-badge";
 import {
   LaptopScreenPreview,
   LiveSiteLaptopPreview,
 } from "@/components/home/laptop-screen-preview";
-import { Tenure } from "@/components/home/tenure";
 import { Icon } from "@/components/icons/icon";
-import { homeCopy } from "@/data/copy";
-import { education, experience, profile } from "@/data/profile";
 import { vdsTelecomCase } from "@/data/production-cases";
 import { projectsCatalog } from "@/data/projects";
-import { localeOptions, localizePathname, withBasePath } from "@/i18n/config";
-import type { BuildInfo } from "@/lib/build-info";
-import { formatYearMonth, monthsSince } from "@/lib/tenure";
+import { withBasePath } from "@/i18n/config";
+import { scrollForStep, stepFromScroll } from "@/lib/scroll-steps";
 import { cn } from "@/lib/utils";
 import type { Locale } from "@/types";
 
-const CF =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
-const HX = (url: string, width = 2048) =>
-  `https://images.higgs.ai/?default=1&output=webp&url=${encodeURIComponent(url)}&w=${width}&q=85`;
-
 const ASSETS = {
-  plate: "/images/hero-paulo-plate.webp",
+  /** The studio without Paulo, so he can move in front of it. */
+  plate: "/images/hero-studio-plate.webp",
   cut: "/images/hero-paulo-cut.webp",
-  badgePhoto: "/images/paulo-badge-photo.webp",
-  casePlate: HX(
-    CF + "hf_20261111_001031_4a7c3fd9-2168-4219-9736-096a17bbb0e2.png",
-  ),
-  badge: HX(
-    CF + "hf_20261111_001143_65c037e6-0768-4b12-9f17-17be132ce16b.png",
-    1200,
-  ),
+  casePlate: "/images/laptop-plate.webp",
 } as const;
+
+/** How far each hero layer travels with the pointer, in stage pixels. */
+const HERO_DEPTH = { plate: -9, wordmark: -3, cut: 10, script: 17, badge: 26 };
+const LAPTOP_TILT = { x: 3.2, y: 5.5 };
 
 type CaseMeta = {
   readonly slug: string;
@@ -126,21 +120,17 @@ const CASE_META: readonly CaseMeta[] = [
 ];
 
 type Mode = "hero" | "case";
-type ModalKind = "bio" | "contact" | null;
 
 type LaptopDiveProps = {
   locale: Locale;
-  build: BuildInfo;
 };
 
 const EASE_OUT = "cubic-bezier(.2,.8,.2,1)";
 const EASE_IN = "cubic-bezier(.5,0,.75,0)";
 const EASE_GLIDE = "cubic-bezier(.65,0,.35,1)";
 
-export function LaptopDive({ locale, build }: LaptopDiveProps) {
-  const pathname = usePathname() ?? "/";
+export function LaptopDive({ locale }: LaptopDiveProps) {
   const pt = locale === "pt-BR";
-  const copy = homeCopy[locale];
 
   const cases = useMemo(
     () =>
@@ -174,10 +164,12 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
   const [mode, setMode] = useState<Mode>("hero");
   const [busy, setBusy] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [modal, setModal] = useState<ModalKind>(null);
   const [entered, setEntered] = useState(false);
 
+  const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
+  const laptopRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const plateRef = useRef<HTMLImageElement>(null);
   const cutRef = useRef<HTMLImageElement>(null);
@@ -193,23 +185,21 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
   const ticketRef = useRef<HTMLDivElement>(null);
   const descRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
-  const tagRefs = useRef<(HTMLElement | null)[]>([]);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   const modeRef = useRef<Mode>("hero");
   const busyRef = useRef(false);
   const indexRef = useRef(0);
-  const modalRef = useRef<ModalKind>(null);
+  /** Step the scroll position asks for: 0 studio, 1..n project screens. */
+  const targetRef = useRef(0);
   const enteredRef = useRef(false);
   const swayAnimRef = useRef<Animation | null>(null);
   const mSwayAnimRef = useRef<Animation | null>(null);
-  const wheelLockRef = useRef(0);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
 
   modeRef.current = mode;
   busyRef.current = busy;
   indexRef.current = activeIndex;
-  modalRef.current = modal;
 
   const isReducedMotion = useCallback(() => {
     if (typeof window === "undefined") return false;
@@ -247,22 +237,20 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
   );
 
   const pose = useCallback((targetMode: Mode) => {
-    const W = window.innerWidth;
-    const H = window.innerHeight;
-    const mobile = W <= 820;
+    // The stage, not the window: the page now has a scrollbar.
+    const W = stageRef.current?.clientWidth ?? window.innerWidth;
+    const H = stageRef.current?.clientHeight ?? window.innerHeight;
+    const mobile = window.innerWidth <= 820;
     const u = mobile ? W / 430 : Math.min(W / 1440, H / 900);
-    document.documentElement.style.setProperty("--n", `${u}px`);
 
     if (mobile) {
       const ticketH = ticketRef.current?.offsetHeight || 156;
       const descH = descRef.current?.offsetHeight || 86;
-      document.documentElement.style.setProperty("--th", `${ticketH}px`);
-      if (mBadgeRef.current) {
-        document.documentElement.style.setProperty(
-          "--mbs",
-          String(mBadgeRef.current.offsetWidth / 582),
-        );
-      }
+      const badgeW = mBadgeRef.current?.offsetWidth ?? 0;
+      // Written after every measurement, and only where each one is used: on
+      // the root they would restyle the whole page once per variable.
+      descRef.current?.style.setProperty("--th", `${ticketH}px`);
+      mBadgeRef.current?.style.setProperty("--mbs", String(badgeW / 582));
 
       if (targetMode === "hero") {
         const s = Math.min(W / 650, (0.62 * H) / 810);
@@ -314,6 +302,13 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     [fitHero, pose],
   );
 
+  /** How long the frame and the edges of its photos take to change pose. */
+  const setGlide = useCallback((time: string) => {
+    for (const ref of [frameRef, plateRef, casePlateRef]) {
+      ref.current?.style.setProperty("--glide", time);
+    }
+  }, []);
+
   const stopSway = useCallback(() => {
     swayAnimRef.current?.cancel();
     swayAnimRef.current = null;
@@ -321,52 +316,22 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     mSwayAnimRef.current = null;
   }, []);
 
+  // Swings a few times and settles. An endless loop would keep repainting the
+  // whole portrait; hovering or dragging the badge sets it moving again.
   const startSway = useCallback(() => {
     if (isReducedMotion()) return;
     stopSway();
-    if (badgeRef.current) {
-      swayAnimRef.current = badgeRef.current.animate(
-        [{ transform: "rotate(-1.1deg)" }, { transform: "rotate(1.1deg)" }],
-        {
-          duration: 3200,
-          iterations: Infinity,
-          direction: "alternate",
+    const swing = (el: HTMLElement | null) =>
+      el?.animate(
+        [0, -1.3, 1.05, -0.8, 0.55, -0.32, 0.14, 0].map((angle) => ({
+          transform: `rotate(${angle}deg)`,
           easing: "ease-in-out",
-        },
-      );
-    }
-    if (mBadgeRef.current) {
-      mSwayAnimRef.current = mBadgeRef.current.animate(
-        [{ transform: "rotate(-1.1deg)" }, { transform: "rotate(1.1deg)" }],
-        {
-          duration: 3200,
-          iterations: Infinity,
-          direction: "alternate",
-          easing: "ease-in-out",
-        },
-      );
-    }
+        })),
+        { duration: 9000 },
+      ) ?? null;
+    swayAnimRef.current = swing(badgeRef.current);
+    mSwayAnimRef.current = swing(mBadgeRef.current);
   }, [isReducedMotion, stopSway]);
-
-  const onBadgeHover = useCallback(() => {
-    if (modeRef.current !== "hero" || busyRef.current || isReducedMotion()) {
-      return;
-    }
-    badgeRef.current?.animate(
-      [
-        { transform: "rotate(0deg)" },
-        { transform: "rotate(-6deg)", offset: 0.25 },
-        { transform: "rotate(4deg)", offset: 0.55 },
-        { transform: "rotate(-2deg)", offset: 0.8 },
-        { transform: "rotate(0deg)" },
-      ],
-      {
-        duration: 1400,
-        easing: "ease-out",
-        composite: "add",
-      },
-    );
-  }, [isReducedMotion]);
 
   const caseIn = useCallback(
     (first: boolean) => {
@@ -547,174 +512,178 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     [caseIn, isReducedMotion, place],
   );
 
-  const toCase = useCallback(async () => {
-    if (busyRef.current || modeRef.current === "case" || modalRef.current) {
-      return;
-    }
-    setBusy(true);
-    busyRef.current = true;
-    stopSway();
+  const toCase = useCallback(
+    async (targetIndex: number) => {
+      if (busyRef.current || modeRef.current === "case") return;
+      setBusy(true);
+      busyRef.current = true;
+      stopSway();
 
-    const rm = isReducedMotion();
-    const heroEls = {
-      wms: [wmRef.current, mWmRef.current].filter(Boolean) as Element[],
-      scripts: [scriptRef.current, mScriptRef.current].filter(
-        Boolean,
-      ) as Element[],
-      badges: [badgeRef.current, mBadgeRef.current].filter(
-        Boolean,
-      ) as Element[],
-    };
+      const rm = isReducedMotion();
+      const heroEls = {
+        wms: [wmRef.current, mWmRef.current].filter(Boolean) as Element[],
+        scripts: [scriptRef.current, mScriptRef.current].filter(
+          Boolean,
+        ) as Element[],
+        badges: [badgeRef.current, mBadgeRef.current].filter(
+          Boolean,
+        ) as Element[],
+      };
 
-    if (!rm) {
-      heroEls.wms.forEach((el) =>
-        el.animate(
-          [
-            { opacity: 1, transform: "none" },
-            { opacity: 0, transform: "translateY(-40px)" },
-          ],
-          { duration: 380, easing: EASE_IN, fill: "forwards" },
-        ),
-      );
-      heroEls.scripts.forEach((el) =>
-        el.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 380,
-          easing: EASE_IN,
-          fill: "forwards",
-        }),
-      );
-      heroEls.badges.forEach((el) =>
-        el.animate(
-          [
-            { opacity: 1, transform: "none" },
-            { opacity: 0, transform: "translateY(-110%) rotate(-6deg)" },
-          ],
-          { duration: 380, easing: EASE_IN, fill: "forwards" },
-        ),
-      );
-      await new Promise((r) => window.setTimeout(r, 330));
-    } else {
-      [...heroEls.wms, ...heroEls.scripts, ...heroEls.badges].forEach((el) => {
-        (el as HTMLElement).style.opacity = "0";
-      });
-    }
+      if (!rm) {
+        heroEls.wms.forEach((el) =>
+          el.animate(
+            [
+              { opacity: 1, transform: "none" },
+              { opacity: 0, transform: "translateY(-40px)" },
+            ],
+            { duration: 380, easing: EASE_IN, fill: "forwards" },
+          ),
+        );
+        heroEls.scripts.forEach((el) =>
+          el.animate([{ opacity: 1 }, { opacity: 0 }], {
+            duration: 380,
+            easing: EASE_IN,
+            fill: "forwards",
+          }),
+        );
+        heroEls.badges.forEach((el) =>
+          el.animate(
+            [
+              { opacity: 1, transform: "none" },
+              { opacity: 0, transform: "translateY(-110%) rotate(-6deg)" },
+            ],
+            { duration: 380, easing: EASE_IN, fill: "forwards" },
+          ),
+        );
+        await new Promise((r) => window.setTimeout(r, 330));
+      } else {
+        [...heroEls.wms, ...heroEls.scripts, ...heroEls.badges].forEach(
+          (el) => {
+            (el as HTMLElement).style.opacity = "0";
+          },
+        );
+      }
 
-    const casePlate = casePlateRef.current;
-    const plate = plateRef.current;
-    const cut = cutRef.current;
-    const frame = frameRef.current;
+      const casePlate = casePlateRef.current;
+      const plate = plateRef.current;
+      const cut = cutRef.current;
+      const frame = frameRef.current;
 
-    if (rm) {
+      if (rm) {
+        place("case");
+        if (plate) plate.style.visibility = "hidden";
+        if (cut) cut.style.opacity = "0";
+        if (casePlate) casePlate.style.opacity = "1";
+        arriveCase(targetIndex);
+        return;
+      }
+
+      // Cinematic GPU laptop dive: camera pushes directly into Paulo's silver laptop
+      // while the straight-on studio laptop glides forward with 3D perspective focus.
+      setGlide("1.15s");
+      frame?.classList.add("glide");
       place("case");
-      if (plate) plate.style.visibility = "hidden";
-      if (cut) cut.style.opacity = "0";
-      if (casePlate) casePlate.style.opacity = "1";
-      arriveCase(0);
-      return;
-    }
 
-    // Cinematic GPU laptop dive: camera pushes directly into Paulo's silver laptop
-    // while the straight-on studio laptop glides forward with 3D perspective focus.
-    document.documentElement.style.setProperty("--glide", "1.15s");
-    frame?.classList.add("glide");
-    place("case");
+      const diveOrigin = "71% 64%";
+      const diveTasks: Promise<unknown>[] = [];
 
-    const diveOrigin = "71% 64%";
-    const diveTasks: Promise<unknown>[] = [];
+      if (plate) {
+        plate.style.transformOrigin = diveOrigin;
+        const a = plate.animate(
+          [
+            { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
+            {
+              transform: "scale(1.65) translate(-6%, -4%)",
+              filter: "blur(6px)",
+              opacity: 0.72,
+              offset: 0.55,
+            },
+            {
+              transform: "scale(2.35) translate(-12%, -8%)",
+              filter: "blur(14px)",
+              opacity: 0,
+            },
+          ],
+          { duration: 1050, easing: EASE_GLIDE, fill: "forwards" },
+        );
+        diveTasks.push(a.finished.catch(() => undefined));
+      }
 
-    if (plate) {
-      plate.style.transformOrigin = diveOrigin;
-      const a = plate.animate(
-        [
-          { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
-          {
-            transform: "scale(1.65) translate(-6%, -4%)",
-            filter: "blur(6px)",
-            opacity: 0.72,
-            offset: 0.55,
-          },
-          {
-            transform: "scale(2.35) translate(-12%, -8%)",
-            filter: "blur(14px)",
-            opacity: 0,
-          },
-        ],
-        { duration: 1050, easing: EASE_GLIDE, fill: "forwards" },
-      );
-      diveTasks.push(a.finished.catch(() => undefined));
-    }
+      if (cut) {
+        cut.style.transformOrigin = diveOrigin;
+        const a = cut.animate(
+          [
+            { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
+            {
+              transform: "scale(1.65) translate(-6%, -4%)",
+              filter: "blur(6px)",
+              opacity: 0.5,
+              offset: 0.5,
+            },
+            {
+              transform: "scale(2.35) translate(-12%, -8%)",
+              filter: "blur(14px)",
+              opacity: 0,
+            },
+          ],
+          { duration: 920, easing: EASE_GLIDE, fill: "forwards" },
+        );
+        diveTasks.push(a.finished.catch(() => undefined));
+      }
 
-    if (cut) {
-      cut.style.transformOrigin = diveOrigin;
-      const a = cut.animate(
-        [
-          { transform: "scale(1)", filter: "blur(0px)", opacity: 1 },
-          {
-            transform: "scale(1.65) translate(-6%, -4%)",
-            filter: "blur(6px)",
-            opacity: 0.5,
-            offset: 0.5,
-          },
-          {
-            transform: "scale(2.35) translate(-12%, -8%)",
-            filter: "blur(14px)",
-            opacity: 0,
-          },
-        ],
-        { duration: 920, easing: EASE_GLIDE, fill: "forwards" },
-      );
-      diveTasks.push(a.finished.catch(() => undefined));
-    }
+      if (casePlate) {
+        // Also ends its edge transition: it fades in with its final soft edges.
+        casePlate.getAnimations().forEach((a) => a.cancel());
+        const a = casePlate.animate(
+          [
+            {
+              opacity: 0,
+              transform: "perspective(1200px) rotateY(-16deg) scale(0.76)",
+              filter: "blur(10px)",
+            },
+            {
+              opacity: 0.92,
+              transform: "perspective(1200px) rotateY(-4deg) scale(0.96)",
+              filter: "blur(2px)",
+              offset: 0.65,
+            },
+            {
+              opacity: 1,
+              transform: "perspective(1200px) rotateY(0deg) scale(1)",
+              filter: "blur(0px)",
+            },
+          ],
+          { duration: 1120, delay: 140, easing: EASE_OUT, fill: "forwards" },
+        );
+        diveTasks.push(a.finished.catch(() => undefined));
+      }
 
-    if (casePlate) {
-      casePlate.getAnimations().forEach((a) => a.cancel());
-      const a = casePlate.animate(
-        [
-          {
-            opacity: 0,
-            transform: "perspective(1200px) rotateY(-16deg) scale(0.76)",
-            filter: "blur(10px)",
-          },
-          {
-            opacity: 0.92,
-            transform: "perspective(1200px) rotateY(-4deg) scale(0.96)",
-            filter: "blur(2px)",
-            offset: 0.65,
-          },
-          {
-            opacity: 1,
-            transform: "perspective(1200px) rotateY(0deg) scale(1)",
-            filter: "blur(0px)",
-          },
-        ],
-        { duration: 1120, delay: 140, easing: EASE_OUT, fill: "forwards" },
-      );
-      diveTasks.push(a.finished.catch(() => undefined));
-    }
+      await Promise.all(diveTasks);
 
-    await Promise.all(diveTasks);
-
-    if (plate) {
-      plate.getAnimations().forEach((a) => a.cancel());
-      plate.style.visibility = "hidden";
-      plate.style.transform = "";
-      plate.style.filter = "";
-      plate.style.opacity = "1";
-    }
-    if (cut) {
-      cut.getAnimations().forEach((a) => a.cancel());
-      cut.style.opacity = "0";
-      cut.style.transform = "";
-      cut.style.filter = "";
-    }
-    if (casePlate) {
-      casePlate.getAnimations().forEach((a) => a.cancel());
-      casePlate.style.opacity = "1";
-      casePlate.style.transform = "";
-      casePlate.style.filter = "";
-    }
-    arriveCase(0);
-  }, [arriveCase, isReducedMotion, place, stopSway]);
+      if (plate) {
+        plate.getAnimations().forEach((a) => a.cancel());
+        plate.style.visibility = "hidden";
+        plate.style.transform = "";
+        plate.style.filter = "";
+        plate.style.opacity = "1";
+      }
+      if (cut) {
+        cut.getAnimations().forEach((a) => a.cancel());
+        cut.style.opacity = "0";
+        cut.style.transform = "";
+        cut.style.filter = "";
+      }
+      if (casePlate) {
+        casePlate.getAnimations().forEach((a) => a.cancel());
+        casePlate.style.opacity = "1";
+        casePlate.style.transform = "";
+        casePlate.style.filter = "";
+      }
+      arriveCase(targetIndex);
+    },
+    [arriveCase, isReducedMotion, place, stopSway, setGlide],
+  );
 
   const toHero = useCallback(async () => {
     if (busyRef.current || modeRef.current === "hero") return;
@@ -745,7 +714,7 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     setMode("hero");
     modeRef.current = "hero";
 
-    document.documentElement.style.setProperty("--glide", "0.9s");
+    setGlide("0.9s");
     if (!rm) frame?.classList.add("glide");
     place("hero");
 
@@ -866,7 +835,7 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
       setBusy(false);
       busyRef.current = false;
     }, 1000);
-  }, [caseOut, isReducedMotion, place, startSway]);
+  }, [caseOut, isReducedMotion, place, startSway, setGlide]);
 
   const swapTo = useCallback(
     async (nextIdx: number) => {
@@ -876,6 +845,7 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
 
       const rm = isReducedMotion();
       const prevIdx = indexRef.current;
+      const direction = nextIdx > prevIdx ? 1 : -1;
       const oldSlide = slideRefs.current[prevIdx];
       const newSlide = slideRefs.current[nextIdx];
 
@@ -886,11 +856,16 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
         } else {
           tasks.push(
             oldSlide
-              .animate([{ opacity: 1 }, { opacity: 0 }], {
-                duration: 350,
-                easing: EASE_IN,
-                fill: "forwards",
-              })
+              .animate(
+                [
+                  { opacity: 1, transform: "perspective(1600px)" },
+                  {
+                    opacity: 0,
+                    transform: `perspective(1600px) translateX(${-9 * direction}%) rotateY(${22 * direction}deg) scale(0.94)`,
+                  },
+                ],
+                { duration: 350, easing: EASE_IN, fill: "forwards" },
+              )
               .finished.catch(() => undefined),
           );
         }
@@ -915,10 +890,13 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
         } else {
           newSlide.animate(
             [
-              { opacity: 0, transform: "scale(1.04)" },
-              { opacity: 1, transform: "scale(1)" },
+              {
+                opacity: 0,
+                transform: `perspective(1600px) translateX(${12 * direction}%) rotateY(${-26 * direction}deg) scale(0.94)`,
+              },
+              { opacity: 1, transform: "perspective(1600px)" },
             ],
-            { duration: 500, easing: EASE_OUT, fill: "both" },
+            { duration: 560, easing: EASE_OUT, fill: "both" },
           );
         }
       }
@@ -939,25 +917,145 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     [caseIn, caseOut, isReducedMotion, place],
   );
 
+  /** Native scroll drives the stage; every control just moves the scroll. */
+  const goToStep = useCallback(
+    (step: number) => {
+      const track = trackRef.current;
+      const stage = stageRef.current;
+      if (!track || !stage) return;
+      const top = track.getBoundingClientRect().top + window.scrollY;
+      const distance = track.offsetHeight - stage.offsetHeight;
+      window.scrollTo({
+        top: top + scrollForStep(step, { distance, steps: cases.length }),
+      });
+    },
+    [cases.length],
+  );
+
   const stepNext = useCallback(() => {
-    if (busyRef.current || modalRef.current) return;
-    if (modeRef.current === "hero") {
-      void toCase();
+    const current = modeRef.current === "hero" ? 0 : indexRef.current + 1;
+    if (current >= cases.length) {
+      document.getElementById("pillars")?.scrollIntoView();
       return;
     }
-    const next = (indexRef.current + 1) % cases.length;
-    void swapTo(next);
-  }, [cases.length, swapTo, toCase]);
+    goToStep(current + 1);
+  }, [cases.length, goToStep]);
 
   const stepPrev = useCallback(() => {
-    if (busyRef.current || modalRef.current) return;
     if (modeRef.current !== "case") return;
-    if (indexRef.current === 0) {
+    goToStep(indexRef.current);
+  }, [goToStep]);
+
+  /** Moves the stage towards the scrolled step, one transition at a time. */
+  const reconcile = useCallback(() => {
+    if (!enteredRef.current || busyRef.current) return;
+    const target = targetRef.current;
+    if (modeRef.current === "hero") {
+      if (target > 0) void toCase(target - 1);
+    } else if (target === 0) {
       void toHero();
-      return;
+    } else if (target - 1 !== indexRef.current) {
+      void swapTo(target - 1);
     }
-    void swapTo(indexRef.current - 1);
-  }, [swapTo, toHero]);
+  }, [swapTo, toCase, toHero]);
+
+  useEffect(() => {
+    if (!busy && entered) reconcile();
+  }, [busy, entered, reconcile]);
+
+  useEffect(() => {
+    let timer = 0;
+    const read = () => {
+      const track = trackRef.current;
+      const stage = stageRef.current;
+      if (!track || !stage) return;
+      const rect = track.getBoundingClientRect();
+      const step = stepFromScroll({
+        scrolled: -rect.top,
+        distance: rect.height - stage.offsetHeight,
+        steps: cases.length,
+      });
+      const past = rect.bottom < stage.offsetHeight * 0.55;
+      document.documentElement.dataset.zone = past
+        ? "page"
+        : step > 0
+          ? "case"
+          : "hero";
+      if (step === targetRef.current) return;
+      targetRef.current = step;
+      // Long jumps fly over several steps; only the one it lands on counts.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(reconcile, 90);
+    };
+    read();
+    window.addEventListener("scroll", read, { passive: true });
+    window.addEventListener("resize", read);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", read);
+      window.removeEventListener("resize", read);
+      delete document.documentElement.dataset.zone;
+    };
+  }, [cases.length, reconcile]);
+
+  // Depth: every layer follows the pointer by its own distance.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const target = { x: 0, y: 0 };
+    const now = { x: 0, y: 0 };
+    let frame = 0;
+
+    const shift = (el: Element | null, depth: number) => {
+      if (!el) return;
+      (el as HTMLElement).style.translate =
+        `${(now.x * depth).toFixed(2)}px ${(now.y * depth * 0.55).toFixed(2)}px`;
+    };
+    const paint = () => {
+      now.x += (target.x - now.x) * 0.09;
+      now.y += (target.y - now.y) * 0.09;
+      shift(plateRef.current, HERO_DEPTH.plate);
+      shift(wmRef.current, HERO_DEPTH.wordmark);
+      shift(cutRef.current, HERO_DEPTH.cut);
+      shift(scriptRef.current, HERO_DEPTH.script);
+      shift(badgeRef.current, HERO_DEPTH.badge);
+      if (laptopRef.current) {
+        laptopRef.current.style.transform = `perspective(1700px) rotateX(${(-now.y * LAPTOP_TILT.x).toFixed(3)}deg) rotateY(${(now.x * LAPTOP_TILT.y).toFixed(3)}deg)`;
+      }
+      glareRef.current?.style.setProperty(
+        "--glare",
+        `${(now.x * 46).toFixed(1)}%`,
+      );
+      const moving =
+        Math.abs(target.x - now.x) > 0.002 ||
+        Math.abs(target.y - now.y) > 0.002;
+      frame = moving ? requestAnimationFrame(paint) : 0;
+    };
+    const aim = (x: number, y: number) => {
+      target.x = x;
+      target.y = y;
+      if (!frame) frame = requestAnimationFrame(paint);
+    };
+    const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || isMobile() || isReducedMotion()) {
+        return;
+      }
+      const box = stage.getBoundingClientRect();
+      aim(
+        ((event.clientX - box.left) / box.width) * 2 - 1,
+        ((event.clientY - box.top) / box.height) * 2 - 1,
+      );
+    };
+    const onLeave = () => aim(0, 0);
+
+    stage.addEventListener("pointermove", onMove);
+    stage.addEventListener("pointerleave", onLeave);
+    return () => {
+      cancelAnimationFrame(frame);
+      stage.removeEventListener("pointermove", onMove);
+      stage.removeEventListener("pointerleave", onLeave);
+    };
+  }, [isMobile, isReducedMotion]);
 
   // Layout placement & resize listener
   useEffect(() => {
@@ -977,23 +1075,8 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
       enteredRef.current = true;
       setEntered(true);
 
-      const rm = isReducedMotion();
-      if (rm) return;
-
-      tagRefs.current.forEach((el, i) => {
-        el?.animate(
-          [
-            { opacity: 0, transform: "translateY(-40px) rotate(-4deg)" },
-            { opacity: 1, transform: "none" },
-          ],
-          {
-            duration: 700,
-            delay: 120 + i * 80,
-            easing: "cubic-bezier(.3,1.5,.5,1)",
-            fill: "both",
-          },
-        );
-      });
+      // A deep link or restored scroll goes straight to a project screen.
+      if (isReducedMotion() || targetRef.current > 0) return;
 
       [wmRef.current, mWmRef.current].forEach((el) => {
         el?.animate(
@@ -1095,784 +1178,391 @@ export function LaptopDive({ locale, build }: LaptopDiveProps) {
     };
   }, [isReducedMotion, startSway, stopSway]);
 
-  // Input capture: wheel, touch, keyboard
+  // Swipe and arrow keys step through the screens; vertical input is native.
   useEffect(() => {
-    const onWheel = (e: WheelEvent) => {
-      if (modalRef.current) return;
-      e.preventDefault();
-      if (busyRef.current) return;
-      if (Math.abs(e.deltaY) < 18) return;
-      const now = Date.now();
-      if (now < wheelLockRef.current) return;
-      wheelLockRef.current = now + 900;
-      if (e.deltaY > 0) stepNext();
-      else stepPrev();
-    };
-
+    const stage = stageRef.current;
+    if (!stage) return;
     const onTouchStart = (e: TouchEvent) => {
-      if (modalRef.current || e.touches.length !== 1) return;
-      touchStartRef.current = {
-        x: e.touches[0].clientX,
-        y: e.touches[0].clientY,
-      };
+      touchStartRef.current =
+        e.touches.length === 1
+          ? { x: e.touches[0].clientX, y: e.touches[0].clientY }
+          : null;
     };
-
     const onTouchEnd = (e: TouchEvent) => {
-      if (modalRef.current || !touchStartRef.current) return;
       const start = touchStartRef.current;
-      touchStartRef.current = null;
       const touch = e.changedTouches[0];
-      if (!touch) return;
+      touchStartRef.current = null;
+      if (!start || !touch || modeRef.current !== "case") return;
       const dx = touch.clientX - start.x;
       const dy = touch.clientY - start.y;
-      if (Math.abs(dy) >= 40 && Math.abs(dy) >= Math.abs(dx)) {
-        if (dy < 0) stepNext();
-        else stepPrev();
-      } else if (Math.abs(dx) >= 40 && modeRef.current === "case") {
-        if (dx < 0) stepNext();
-        else stepPrev();
-      }
+      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      if (dx < 0) stepNext();
+      else stepPrev();
     };
-
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && modalRef.current) {
-        setModal(null);
-        return;
-      }
-      if (modalRef.current) return;
-      if (
-        e.key === "ArrowDown" ||
-        e.key === "PageDown" ||
-        e.key === " " ||
-        (e.key === "ArrowRight" && modeRef.current === "case")
-      ) {
-        e.preventDefault();
-        stepNext();
-      } else if (
-        e.key === "ArrowUp" ||
-        e.key === "PageUp" ||
-        (e.key === "ArrowLeft" && modeRef.current === "case")
-      ) {
-        e.preventDefault();
-        stepPrev();
-      }
+      if (document.documentElement.dataset.zone !== "case") return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === "ArrowRight") stepNext();
+      else if (e.key === "ArrowLeft") stepPrev();
     };
-
-    window.addEventListener("wheel", onWheel, { passive: false });
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    stage.addEventListener("touchstart", onTouchStart, { passive: true });
+    stage.addEventListener("touchend", onTouchEnd, { passive: true });
     window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
+      stage.removeEventListener("touchstart", onTouchStart);
+      stage.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("keydown", onKeyDown);
     };
   }, [stepNext, stepPrev]);
 
   const currentCase = cases[activeIndex];
   const counterLabel = `${String(activeIndex + 1).padStart(2, "0")} / ${String(cases.length).padStart(2, "0")}`;
-  const builtAt = new Date(build.builtAt);
-
-  const badgeCardContent = (
-    <>
-      <img src={ASSETS.badge} alt="" decoding="async" />
-      <div className="hd-badge-card">
-        <h4>
-          DEV
-          <br />
-          CARD
-        </h4>
-        <span className="yr">2026</span>
-        <div className="role">FULLSTACK // CLOUD &amp; AI</div>
-        <div
-          className="ph"
-          style={{
-            backgroundImage: `url("${withBasePath(ASSETS.badgePhoto)}")`,
-          }}
-          aria-hidden="true"
-        />
-        <div className="row">
-          <span>NAME</span>
-          <b>PAULO RAMOS</b>
-        </div>
-        <div className="row">
-          <span>FOCUS</span>
-          <b>FULLSTACK DEV</b>
-        </div>
-        <div className="row">
-          <span>GH</span>
-          <b>@DAVIDDEVD</b>
-        </div>
-        <div className="row">
-          <span>EMAIL</span>
-          <b>DAVIFD642@GMAIL.COM</b>
-        </div>
-      </div>
-    </>
-  );
 
   return (
     <div
-      ref={stageRef}
-      className={cn(
-        "hd-stage",
-        mode === "case" && "is-case",
-        busy && "is-busy",
-      )}
+      ref={trackRef}
+      className="hd-track"
+      style={{ "--steps": cases.length } as CSSProperties}
     >
-      <h1 className="sr-only">
-        {pt
-          ? "Paulo Ramos — Desenvolvedor Fullstack"
-          : "Paulo Ramos — Fullstack Developer"}
-      </h1>
+      <div id="projects" className="hd-anchor" aria-hidden="true" />
+      <div
+        ref={stageRef}
+        className={cn(
+          "hd-stage",
+          mode === "case" && "is-case",
+          busy && "is-busy",
+        )}
+      >
+        <h1 className="sr-only">
+          {pt
+            ? "Paulo Ramos — Desenvolvedor Fullstack"
+            : "Paulo Ramos — Fullstack Developer"}
+        </h1>
 
-      {/* Photographic 1440x810 Studio Frame */}
-      <div ref={frameRef} className="hd-frame d-fade">
-        <img
-          ref={plateRef}
-          src={withBasePath(ASSETS.plate)}
-          alt={
-            pt
-              ? "Paulo Ramos em estúdio verde esmeralda segurando laptop prateado"
-              : "Paulo Ramos in a deep emerald studio holding a silver laptop"
-          }
-          className="hd-plate hd-masked"
-          fetchPriority="high"
-          decoding="async"
-        />
+        {/* Photographic 1440x810 Studio Frame */}
+        <div ref={frameRef} className="hd-frame d-fade">
+          <img
+            ref={plateRef}
+            src={withBasePath(ASSETS.plate)}
+            alt=""
+            aria-hidden="true"
+            className="hd-plate hd-masked"
+            fetchPriority="high"
+            decoding="async"
+          />
 
-        <svg
-          ref={wmRef}
-          className="hd-wm"
-          viewBox="0 0 1440 260"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          <defs>
-            <linearGradient id="hd-wm-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="0.5" stopColor="#f1f5f3" stopOpacity="0.9" />
-              <stop offset="1" stopColor="#d7e6de" stopOpacity="0.28" />
-            </linearGradient>
-          </defs>
-          <text
-            x="14"
-            y="214"
-            textLength="1412"
-            lengthAdjust="spacingAndGlyphs"
-            fill="url(#hd-wm-grad)"
+          <svg
+            ref={wmRef}
+            className="hd-wm"
+            viewBox="0 0 1440 260"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{ opacity: entered ? undefined : 0 }}
           >
-            PAULO RAMOS
-          </text>
-        </svg>
-
-        <img
-          ref={cutRef}
-          src={withBasePath(ASSETS.cut)}
-          alt=""
-          aria-hidden="true"
-          className="hd-cut"
-          decoding="async"
-        />
-
-        <div
-          ref={badgeRef}
-          className="hd-badge"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          {badgeCardContent}
-          <div className="hit" onPointerEnter={onBadgeHover} />
-        </div>
-
-        <div
-          ref={scriptRef}
-          className="hd-script"
-          aria-hidden="true"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          full-stack dev
-        </div>
-
-        <img
-          ref={casePlateRef}
-          src={ASSETS.casePlate}
-          alt=""
-          aria-hidden="true"
-          className="hd-caseplate hd-masked"
-          decoding="async"
-        />
-
-        {/* Laptop Display Screen (1 Live Production Site + 5 Open-Source Projects) */}
-        <div ref={screenRef} className="hd-screen">
-          {cases.map((item, idx) => (
-            <div
-              key={item.slug}
-              ref={(el) => {
-                slideRefs.current[idx] = el;
-              }}
-              className="absolute inset-0"
-              style={{
-                opacity: idx === activeIndex && mode === "case" ? 1 : 0,
-                zIndex: idx === activeIndex ? 2 : 1,
-              }}
+            <defs>
+              <linearGradient id="hd-wm-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="0.5" stopColor="#f1f5f3" stopOpacity="0.9" />
+                <stop offset="1" stopColor="#d7e6de" stopOpacity="0.28" />
+              </linearGradient>
+            </defs>
+            <text
+              x="14"
+              y="214"
+              textLength="1412"
+              lengthAdjust="spacingAndGlyphs"
+              fill="url(#hd-wm-grad)"
             >
-              {item.project ? (
-                <LaptopScreenPreview project={item.project} locale={locale} />
-              ) : (
-                <LiveSiteLaptopPreview locale={locale} />
-              )}
-            </div>
-          ))}
-          <div ref={flashRef} className="hd-flash" aria-hidden="true" />
-        </div>
+              PAULO RAMOS
+            </text>
+          </svg>
 
-        <button
-          type="button"
-          className="hd-screen-hit"
-          aria-label={
-            pt
-              ? `Próximo projeto (${currentCase.title[locale]})`
-              : `Next project (${currentCase.title[locale]})`
-          }
-          onClick={stepNext}
-        />
-      </div>
+          <img
+            ref={cutRef}
+            src={withBasePath(ASSETS.cut)}
+            alt={
+              pt
+                ? "Paulo Ramos em estúdio verde esmeralda, ao telefone, segurando um laptop prateado"
+                : "Paulo Ramos in a deep emerald studio, on the phone, holding a silver laptop"
+            }
+            fetchPriority="high"
+            className="hd-cut"
+            decoding="async"
+          />
 
-      {/* Viewport-pinned Paper & Minimal UI Layer */}
-      <div className="hd-ui">
-        <button
-          ref={(el) => {
-            tagRefs.current[0] = el;
-          }}
-          type="button"
-          className="hd-tag hd-t1"
-          style={{ opacity: entered ? undefined : 0 }}
-          onClick={() => {
-            setModal(null);
-            void toHero();
-          }}
-        >
-          {pt ? "meu estúdio" : "my studio"}
-        </button>
-
-        <button
-          ref={(el) => {
-            tagRefs.current[1] = el;
-          }}
-          type="button"
-          className="hd-tag hd-t2"
-          style={{ opacity: entered ? undefined : 0 }}
-          onClick={() => {
-            setModal(null);
-            void toCase();
-          }}
-        >
-          {pt ? "projetos" : "portfolio"}
-        </button>
-
-        <a
-          ref={(el) => {
-            tagRefs.current[2] = el;
-          }}
-          href="#stack"
-          className="hd-tag hd-t3"
-          style={{ opacity: entered ? undefined : 0 }}
-          onClick={(e) => {
-            e.preventDefault();
-            setModal("bio");
-          }}
-        >
-          stack &amp; bio
-        </a>
-
-        <a
-          ref={(el) => {
-            tagRefs.current[3] = el;
-          }}
-          href="#contact"
-          className="hd-tag hd-t4"
-          style={{ opacity: entered ? undefined : 0 }}
-          onClick={(e) => {
-            e.preventDefault();
-            setModal("contact");
-          }}
-        >
-          {pt ? "falar sobre projeto" : "discuss a project"}
-        </a>
-
-        {/* Centre logo visible in case mode */}
-        <button
-          type="button"
-          className="hd-logo"
-          aria-hidden={mode !== "case"}
-          tabIndex={mode === "case" ? 0 : -1}
-          onClick={() => void toHero()}
-        >
-          PAULO RAMOS
-        </button>
-
-        {/* Bilingual Switcher (PT | EN) */}
-        <div
-          role="group"
-          aria-label={pt ? "Selecionar idioma" : "Select language"}
-          className="hd-lang"
-        >
-          {localeOptions.map((option) => {
-            const isCurrent = option.locale === locale;
-            return (
-              <a
-                key={option.locale}
-                href={localizePathname(pathname, option.locale)}
-                hrefLang={option.locale}
-                lang={option.locale}
-                aria-label={`${option.shortLabel}: ${option.ariaLabel}`}
-                aria-current={isCurrent ? "page" : undefined}
-              >
-                {option.shortLabel}
-              </a>
-            );
-          })}
-        </div>
-
-        {/* Mobile-only Hero Clones */}
-        <svg
-          ref={mWmRef}
-          className="hd-m-only hd-m-wm"
-          viewBox="0 0 1440 240"
-          preserveAspectRatio="none"
-          aria-hidden="true"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          <defs>
-            <linearGradient id="hd-m-wm-grad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
-              <stop offset="0.5" stopColor="#f1f5f3" stopOpacity="0.9" />
-              <stop offset="1" stopColor="#d7e6de" stopOpacity="0.3" />
-            </linearGradient>
-          </defs>
-          <text
-            x="10"
-            y="210"
-            textLength="1420"
-            lengthAdjust="spacingAndGlyphs"
-            fill="url(#hd-m-wm-grad)"
+          <div
+            ref={badgeRef}
+            className="hd-badge"
+            style={{ opacity: entered ? undefined : 0 }}
           >
-            PAULO RAMOS
-          </text>
-        </svg>
-
-        <div
-          ref={mScriptRef}
-          className="hd-m-only hd-m-script"
-          aria-hidden="true"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          full-stack dev
-        </div>
-
-        <div
-          ref={mBadgeRef}
-          className="hd-m-only hd-m-badge"
-          aria-hidden="true"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          <div className="hd-badge">{badgeCardContent}</div>
-        </div>
-
-        {/* Scroll Hint */}
-        <div
-          ref={hintRef}
-          className="hd-hint"
-          style={{ opacity: entered ? undefined : 0 }}
-        >
-          <span className="hd-hint-line" aria-hidden="true" />
-          <span>{pt ? "role para ver o código" : "scroll into the work"}</span>
-        </div>
-
-        {/* Punched Paper Ticket Card (Case Mode) */}
-        <div
-          ref={ticketRef}
-          className="hd-ticket"
-          aria-hidden={mode !== "case"}
-        >
-          <span className="hd-hole tl" aria-hidden="true" />
-          <span className="hd-hole tr" aria-hidden="true" />
-          <span className="hd-hole bl" aria-hidden="true" />
-          <span className="hd-hole br" aria-hidden="true" />
-          <h2>{currentCase.ticketTitle}</h2>
-          <div className="hd-ticket-rows">
-            {currentCase.ticketRows.map((row) => (
-              <div key={row}>{row}</div>
-            ))}
+            <DevBadge locale={locale} />
           </div>
-        </div>
 
-        {/* Left Case Description + Links to Full Case Study & GitHub */}
-        <div ref={descRef} className="hd-desc" aria-hidden={mode !== "case"}>
-          <div className="k">{currentCase.keyLabel}</div>
-          <p>{`— ${currentCase.desc[locale]}`}</p>
-          <div className="num">{counterLabel}</div>
-          <div className="hd-desc-actions">
-            {currentCase.liveUrl ? (
-              <a
-                href={currentCase.liveUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={mode === "case" ? 0 : -1}
-                className="hd-case-link"
-              >
-                <Icon name="globe" className="size-3.5" />
-                {pt ? "Visitar site" : "Live site"}
-                <Icon name="arrowUpRight" className="size-3.5" />
-              </a>
-            ) : null}
-            <a
-              href={withBasePath(currentCase.casePath[locale])}
-              tabIndex={mode === "case" ? 0 : -1}
-              className={cn("hd-case-link", currentCase.liveUrl && "ghost")}
-            >
-              {pt ? "Estudo de caso" : "Case study"}
-              <Icon name="arrowUpRight" className="size-3.5" />
-            </a>
-            {currentCase.repository ? (
-              <a
-                href={currentCase.repository}
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={mode === "case" ? 0 : -1}
-                className="hd-case-link ghost"
-              >
-                <Icon name="github" className="size-3.5" />
-                GitHub
-              </a>
-            ) : null}
+          <div
+            ref={scriptRef}
+            className="hd-script"
+            aria-hidden="true"
+            style={{ opacity: entered ? undefined : 0 }}
+          >
+            full-stack dev
           </div>
-        </div>
 
-        {/* Round Prev / Next Case Buttons */}
-        <button
-          type="button"
-          className={cn("hd-nav-case prev", activeIndex === 0 && "dim")}
-          aria-hidden={mode !== "case"}
-          tabIndex={mode === "case" ? 0 : -1}
-          onClick={stepPrev}
-        >
-          <span className="c" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M19 12H5M11 6l-6 6 6 6" />
-            </svg>
-          </span>
-          <span>
-            {pt ? (
-              <>
-                case <br />
-                anterior
-              </>
-            ) : (
-              <>
-                previous <br />
-                case
-              </>
-            )}
-          </span>
-        </button>
+          <div ref={laptopRef} className="hd-laptop">
+            <img
+              ref={casePlateRef}
+              src={withBasePath(ASSETS.casePlate)}
+              alt=""
+              aria-hidden="true"
+              className="hd-caseplate hd-masked"
+              fetchPriority="low"
+              decoding="async"
+            />
 
-        <button
-          type="button"
-          className="hd-nav-case next"
-          aria-hidden={mode !== "case"}
-          tabIndex={mode === "case" ? 0 : -1}
-          onClick={stepNext}
-        >
-          <span className="c" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-            >
-              <path d="M5 12h14M13 6l6 6-6 6" />
-            </svg>
-          </span>
-          <span>
-            {pt ? (
-              <>
-                próximo <br />
-                case
-              </>
-            ) : (
-              <>
-                next <br />
-                case
-              </>
-            )}
-          </span>
-        </button>
-      </div>
-
-      {/* Accessible Fullstack Stack & Bio Sheet */}
-      {modal === "bio" ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-bio-title"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#061810]/80 p-4 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModal(null);
-          }}
-        >
-          <div className="max-h-[88dvh] w-full max-w-4xl overflow-y-auto rounded-md border border-line-strong bg-bg p-6 shadow-2xl sm:p-8">
-            <div className="flex items-start justify-between gap-4 border-b border-line pb-5">
-              <div>
-                <p className="font-mono text-xs uppercase tracking-[0.14em] text-signal">
-                  PAULO RAMOS // FULLSTACK · DEVOPS · AI
-                </p>
-                <h2
-                  id="modal-bio-title"
-                  className="mt-1 font-anton text-3xl tracking-tight text-white sm:text-4xl"
-                >
-                  {pt ? "ENGENHARIA & STACK" : "ENGINEERING & STACK"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                aria-label={pt ? "Fechar janela" : "Close modal"}
-                className="inline-flex size-10 items-center justify-center rounded-md border border-line-strong bg-surface text-fg hover:border-white hover:bg-raised"
-              >
-                <Icon name="x" className="size-5" />
-              </button>
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              {copy.pillars.items.map((pillar) => (
+            {/* Laptop Display Screen (1 Live Production Site + 5 Open-Source Projects) */}
+            <div ref={screenRef} className="hd-screen">
+              {cases.map((item, idx) => (
                 <div
-                  key={pillar.title}
-                  className="rounded-md border border-line bg-surface/90 p-4"
+                  key={item.slug}
+                  ref={(el) => {
+                    slideRefs.current[idx] = el;
+                  }}
+                  className="absolute inset-0"
+                  style={{
+                    opacity: idx === activeIndex && mode === "case" ? 1 : 0,
+                    zIndex: idx === activeIndex ? 2 : 1,
+                  }}
                 >
-                  <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-signal">
-                    {`${pillar.code} // ${pillar.badge}`}
-                  </p>
-                  <h3 className="mt-2 text-lg font-bold text-white">
-                    {pillar.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted">
-                    {pillar.description}
-                  </p>
-                  <ul className="mt-3 flex flex-wrap gap-1.5">
-                    {pillar.stack.map((tech) => (
-                      <li
-                        key={tech}
-                        className="rounded border border-line-strong bg-bg px-2 py-0.5 font-mono text-[11px] text-fg"
-                      >
-                        {tech}
-                      </li>
-                    ))}
-                  </ul>
+                  {item.project ? (
+                    <LaptopScreenPreview
+                      project={item.project}
+                      locale={locale}
+                    />
+                  ) : (
+                    <LiveSiteLaptopPreview locale={locale} />
+                  )}
                 </div>
               ))}
+              <div ref={glareRef} className="hd-glare" aria-hidden="true" />
+              <div ref={flashRef} className="hd-flash" aria-hidden="true" />
             </div>
 
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-              <div className="rounded-md border border-line bg-surface/80 p-5">
-                <h3 className="font-mono text-xs uppercase tracking-[0.12em] text-signal">
-                  {copy.journey.experienceTitle}
-                </h3>
-                {experience.map((job) => (
-                  <div key={job.company} className="mt-3">
-                    <p className="text-lg font-bold text-white">
-                      {job.company} · {job.role[locale]}
-                    </p>
-                    <p className="font-mono text-xs text-muted">
-                      {copy.journey.since} {formatYearMonth(job.start)} (
-                      <Tenure
-                        start={job.start}
-                        locale={locale}
-                        initialMonths={monthsSince(job.start, builtAt)}
-                      />
-                      )
-                    </p>
-                    <p className="mt-2 text-sm text-muted">
-                      {job.summary[locale]}
-                    </p>
-                  </div>
-                ))}
-
-                <h3 className="mt-5 font-mono text-xs uppercase tracking-[0.12em] text-signal">
-                  {copy.journey.educationTitle}
-                </h3>
-                <ul className="mt-2 space-y-2 text-sm">
-                  {education.map((item) => (
-                    <li key={item.institution}>
-                      <span className="font-semibold text-white">
-                        {item.title[locale]}
-                      </span>{" "}
-                      <span className="text-muted">
-                        ({item.institution} · {item.status[locale]})
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <DeployRecord
-                build={build}
-                copy={copy.hero.record}
-                locale={locale}
-              />
-            </div>
-
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
-              <p className="max-w-xl text-xs text-muted">
-                {copy.journey.transparency}
-              </p>
-              <a
-                href={withBasePath(profile.resume[locale])}
-                className="inline-flex h-10 items-center gap-2 rounded-sm bg-white px-4 text-sm font-bold text-[#0d0f0e] shadow-gp-signal hover:bg-[#cfeee0]"
-              >
-                <Icon name="download" className="size-4" />
-                {copy.hero.resumeCta}
-              </a>
-            </div>
+            <button
+              type="button"
+              className="hd-screen-hit"
+              aria-label={
+                pt
+                  ? `Próximo projeto (${currentCase.title[locale]})`
+                  : `Next project (${currentCase.title[locale]})`
+              }
+              onClick={stepNext}
+            />
           </div>
         </div>
-      ) : null}
 
-      {/* Accessible Contact Paper Card Modal */}
-      {modal === "contact" ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="modal-contact-title"
-          className="fixed inset-0 z-40 flex items-center justify-center bg-[#061810]/80 p-4 backdrop-blur-md"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModal(null);
-          }}
-        >
-          <div className="relative w-full max-w-xl rounded-sm bg-white p-7 text-[#0d0f0e] shadow-2xl sm:p-9">
-            <span
-              className="absolute left-3 top-3 size-4 rounded-full bg-[#11402c] shadow-inner"
-              aria-hidden="true"
-            />
-            <span
-              className="absolute right-3 top-3 size-4 rounded-full bg-[#11402c] shadow-inner"
-              aria-hidden="true"
-            />
-            <span
-              className="absolute bottom-3 left-3 size-4 rounded-full bg-[#11402c] shadow-inner"
-              aria-hidden="true"
-            />
-            <span
-              className="absolute bottom-3 right-3 size-4 rounded-full bg-[#11402c] shadow-inner"
-              aria-hidden="true"
-            />
+        {/* Viewport-pinned Paper & Minimal UI Layer */}
+        <div className="hd-ui">
+          {/* Centre logo visible in case mode */}
+          <button
+            type="button"
+            className="hd-logo"
+            aria-hidden={mode !== "case"}
+            tabIndex={mode === "case" ? 0 : -1}
+            onClick={() => goToStep(0)}
+          >
+            PAULO RAMOS
+          </button>
 
-            <div className="flex items-start justify-between gap-4 border-b border-dotted border-[#2a2a2a] pb-4">
-              <div>
-                <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#11402c]">
-                  {copy.contact.availability}
-                </p>
-                <h2
-                  id="modal-contact-title"
-                  className="mt-1 font-anton text-4xl leading-none tracking-tight text-[#0d0f0e]"
-                >
-                  {pt ? "VAMOS CONVERSAR" : "DISCUSS A PROJECT"}
-                </h2>
-              </div>
-              <button
-                type="button"
-                onClick={() => setModal(null)}
-                aria-label={pt ? "Fechar janela" : "Close modal"}
-                className="inline-flex size-9 items-center justify-center rounded-sm border border-[#0d0f0e]/20 text-[#0d0f0e] hover:bg-[#cfeee0]"
-              >
-                <Icon name="x" className="size-4" />
-              </button>
+          {/* Mobile-only Hero Clones */}
+          <svg
+            ref={mWmRef}
+            className="hd-m-only hd-m-wm"
+            viewBox="0 0 1440 240"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            style={{ opacity: entered ? undefined : 0 }}
+          >
+            <defs>
+              <linearGradient id="hd-m-wm-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stopColor="#ffffff" stopOpacity="1" />
+                <stop offset="0.5" stopColor="#f1f5f3" stopOpacity="0.9" />
+                <stop offset="1" stopColor="#d7e6de" stopOpacity="0.3" />
+              </linearGradient>
+            </defs>
+            <text
+              x="10"
+              y="210"
+              textLength="1420"
+              lengthAdjust="spacingAndGlyphs"
+              fill="url(#hd-m-wm-grad)"
+            >
+              PAULO RAMOS
+            </text>
+          </svg>
+
+          <div
+            ref={mScriptRef}
+            className="hd-m-only hd-m-script"
+            aria-hidden="true"
+            style={{ opacity: entered ? undefined : 0 }}
+          >
+            full-stack dev
+          </div>
+
+          <div
+            ref={mBadgeRef}
+            className="hd-m-only hd-m-badge"
+            aria-hidden="true"
+            style={{ opacity: entered ? undefined : 0 }}
+          >
+            <img
+              src={withBasePath("/images/badge-holder.webp")}
+              alt=""
+              decoding="async"
+              className="hd-m-strap"
+            />
+            <div className="hd-badge">
+              <BadgeFace />
             </div>
+          </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-[#25312c]">
-              {copy.contact.text}
-            </p>
+          {/* Scroll Hint */}
+          <div
+            ref={hintRef}
+            className="hd-hint"
+            style={{ opacity: entered ? undefined : 0 }}
+          >
+            <span className="hd-hint-line" aria-hidden="true" />
+            <span>
+              {pt ? "role para ver o código" : "scroll into the work"}
+            </span>
+          </div>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[#11402c]/20 bg-[#f2f8f5] p-4">
-              <div className="min-w-0">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#11402c]">
-                  {copy.contact.email}
-                </p>
+          {/* Punched Paper Ticket Card (Case Mode) */}
+          <div
+            ref={ticketRef}
+            className="hd-ticket"
+            aria-hidden={mode !== "case"}
+          >
+            <span className="hd-hole tl" aria-hidden="true" />
+            <span className="hd-hole tr" aria-hidden="true" />
+            <span className="hd-hole bl" aria-hidden="true" />
+            <span className="hd-hole br" aria-hidden="true" />
+            <h2>{currentCase.ticketTitle}</h2>
+            <div className="hd-ticket-rows">
+              {currentCase.ticketRows.map((row) => (
+                <div key={row}>{row}</div>
+              ))}
+            </div>
+          </div>
+
+          {/* Left Case Description + Links to Full Case Study & GitHub */}
+          <div ref={descRef} className="hd-desc" aria-hidden={mode !== "case"}>
+            <div className="k">{currentCase.keyLabel}</div>
+            <p>{`— ${currentCase.desc[locale]}`}</p>
+            <div className="num">{counterLabel}</div>
+            <div className="hd-desc-actions">
+              {currentCase.liveUrl ? (
                 <a
-                  href={`mailto:${profile.email}`}
-                  className="break-all text-lg font-bold text-[#0d0f0e] underline decoration-[#11402c]/40 underline-offset-4 hover:decoration-[#11402c]"
+                  href={currentCase.liveUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={mode === "case" ? 0 : -1}
+                  className="hd-case-link"
                 >
-                  {profile.email}
+                  <Icon name="globe" className="size-3.5" />
+                  {pt ? "Visitar site" : "Live site"}
+                  <Icon name="arrowUpRight" className="size-3.5" />
                 </a>
-              </div>
-              <CopyEmail
-                email={profile.email}
-                labels={{
-                  copy: copy.contact.copy,
-                  copied: copy.contact.copied,
-                  copyFailed: copy.contact.copyFailed,
-                }}
-              />
-            </div>
-
-            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              ) : null}
               <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-sm border border-[#0d0f0e]/15 px-3.5 py-2.5 text-sm font-semibold hover:bg-[#cfeee0]"
+                href={withBasePath(currentCase.casePath[locale])}
+                tabIndex={mode === "case" ? 0 : -1}
+                className={cn("hd-case-link", currentCase.liveUrl && "ghost")}
               >
-                <span className="inline-flex items-center gap-2">
-                  <Icon name="github" className="size-4" />
-                  GitHub · {profile.githubHandle}
-                </span>
-                <Icon name="arrowUpRight" className="size-4" />
+                {pt ? "Estudo de caso" : "Case study"}
+                <Icon name="arrowUpRight" className="size-3.5" />
               </a>
-              <a
-                href={profile.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-sm border border-[#0d0f0e]/15 px-3.5 py-2.5 text-sm font-semibold hover:bg-[#cfeee0]"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Icon name="linkedin" className="size-4" />
-                  LinkedIn
-                </span>
-                <Icon name="arrowUpRight" className="size-4" />
-              </a>
-              <a
-                href={profile.whatsapp.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between rounded-sm border border-[#0d0f0e]/15 px-3.5 py-2.5 text-sm font-semibold hover:bg-[#cfeee0]"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Icon name="message" className="size-4" />
-                  {profile.whatsapp.display}
-                </span>
-                <Icon name="arrowUpRight" className="size-4" />
-              </a>
-              <a
-                href={withBasePath(profile.resume[locale])}
-                className="flex items-center justify-between rounded-sm bg-[#0b2f20] px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-[#1a5a40]"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <Icon name="download" className="size-4" />
-                  {copy.contact.resume} ({copy.contact.resumeFile})
-                </span>
-                <Icon name="arrowUpRight" className="size-4" />
-              </a>
+              {currentCase.repository ? (
+                <a
+                  href={currentCase.repository}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={mode === "case" ? 0 : -1}
+                  className="hd-case-link ghost"
+                >
+                  <Icon name="github" className="size-3.5" />
+                  GitHub
+                </a>
+              ) : null}
             </div>
           </div>
+
+          {/* Round Prev / Next Case Buttons */}
+          <button
+            type="button"
+            className={cn("hd-nav-case prev", activeIndex === 0 && "dim")}
+            aria-hidden={mode !== "case"}
+            tabIndex={mode === "case" ? 0 : -1}
+            onClick={stepPrev}
+          >
+            <span className="c" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M19 12H5M11 6l-6 6 6 6" />
+              </svg>
+            </span>
+            <span>
+              {pt ? (
+                <>
+                  case <br />
+                  anterior
+                </>
+              ) : (
+                <>
+                  previous <br />
+                  case
+                </>
+              )}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className="hd-nav-case next"
+            aria-hidden={mode !== "case"}
+            tabIndex={mode === "case" ? 0 : -1}
+            onClick={stepNext}
+          >
+            <span className="c" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" />
+              </svg>
+            </span>
+            <span>
+              {pt ? (
+                <>
+                  próximo <br />
+                  case
+                </>
+              ) : (
+                <>
+                  next <br />
+                  case
+                </>
+              )}
+            </span>
+          </button>
         </div>
-      ) : null}
+      </div>
     </div>
   );
 }

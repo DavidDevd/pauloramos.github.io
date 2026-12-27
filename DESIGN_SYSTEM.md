@@ -1,54 +1,52 @@
-# Design system: Control Plane
+# Design system: Studio
 
-The interface borrows from operations consoles: a graphite panel, one signal
-colour, a persistent navigation rail and diagrams drawn on engineering paper.
-Decoration is avoided; structure carries information.
+The site is a photo studio. The backdrop is emerald, the props are paper,
+plastic and metal, and every control is an object on the set: tags with
+punched holes, a lanyard badge, a brick phone, a stack of slabs.
 
 ## Colour
 
 Tokens are RGB channel triplets in `src/styles/globals.css`, exposed to
-Tailwind in `tailwind.config.ts` so opacity modifiers work.
+Tailwind in `tailwind.config.ts` so opacity modifiers work. The studio props
+use these named values:
 
-| Token                  | Hex                   | Use                                                           |
-| ---------------------- | --------------------- | ------------------------------------------------------------- |
-| `bg`                   | `#1A1D22`             | Page background (graphite)                                    |
-| `surface`              | `#21252B`             | Panels, hovered rows                                          |
-| `raised`               | `#282D34`             | Selected items, inline code                                   |
-| `line` / `line-strong` | `#323942` / `#464E5A` | Dividers, borders, diagram edges                              |
-| `fg`                   | `#E8EAED`             | Primary text (14.0:1 on `bg`)                                 |
-| `muted`                | `#9DA6B1`             | Secondary text (6.9:1 on `bg`)                                |
-| `signal`               | `#F6A623`             | The only accent: primary action, focus, selection, active nav |
-| `ok`                   | `#4FBF85`             | Only for states that really passed (CI gates, availability)   |
+| Value         | Hex       | Use                                                  |
+| ------------- | --------- | ---------------------------------------------------- |
+| `--green-900` | `#0b2f20` | Deepest backdrop, dark sections                      |
+| `--green-800` | `#11402c` | Backdrop, focus rings on paper                       |
+| `--mint`      | `#cfeee0` | Light end of the backdrop, hover on paper            |
+| `--ink`       | `#0d0f0e` | Text on paper                                        |
+| `BURGUNDY`    | `#6d1a30` | The tie in the portrait: one object on each 3D layer |
 
 ## Type
 
-- **Archivo** (variable, with a width axis): all text. The expanded width
-  (`.font-wide`, `wdth 112`) is reserved for identity and headings.
-- **IBM Plex Mono**: only for code identifiers, such as SHAs, ports, paths
-  and commands. Never for decorative labels.
-- Body is 17px with a 68ch maximum measure. Labels are sentence case, with
-  no all-caps eyebrows.
+- **Inter Tight** (900 for the wordmark and section titles): all interface text.
+- **Anton**: printed matter only, such as tickets, dossiers and the contact card.
+- **Caveat Brush**: handwriting on the set. At most once per screen.
+- **IBM Plex Mono**: code identifiers and the phone display.
 
 ## Structure
 
-- No section numbering: the sections are not a sequence. Numbers appear only
-  where order is the content (the deploy record's gates).
-- Radius has a hierarchy: 6px for panels and buttons, 3 to 4px for chips and
-  code. No shadows; depth comes from surface steps and borders.
-- The blueprint grid appears only inside architecture diagrams.
+- The stage comes first: portrait, then one laptop screen per project.
+- Each section below it has its own form (dossiers, 3D stack, large rows,
+  timeline, phone). Do not turn them all into the same card grid.
+- No section numbering. Numbers appear only where they mean something, such
+  as the speed dial keys.
 
 ## Motion
 
-One orchestrated moment: the deploy record replays its gates once on load,
-with each check mark appearing in order. Text never fades: a fade-in once
-failed axe contrast checks mid-animation on fast CI runners, and an E2E test
-now rejects any animation that lowers the opacity of text.
-Everything else moves only in response to the user (diagram selection
-highlights the connected edges). `prefers-reduced-motion` disables all of it.
+- Scrolling is native. It selects the laptop screen; it is never intercepted.
+- Depth uses the `translate` property, so it can run together with the
+  `transform` animations of the stage.
+- The badge is a damped pendulum: drag, throw or flip it.
+- Entrances below the stage are scroll-linked and move only `transform`. Text
+  never fades: an E2E test rejects any animation that lowers its opacity.
+- `prefers-reduced-motion` removes decorative movement, including the idle
+  motion of the 3D stack.
 
 ## Accessibility
 
-Visible amber focus rings, a skip link, semantic landmarks and headings,
-real buttons with `aria-pressed` in the diagram, a live region for the
-selection detail, relationships repeated as text, and accessible names that
-contain the visible label (WCAG 2.5.3). Automated axe checks run in CI.
+The canvas is decorative for assistive technology: the layer buttons and the
+evidence panel carry the same content and work without WebGL. The badge is a
+real button. Skip link, landmarks, visible focus rings and live regions are
+kept, and automated axe checks run in CI.

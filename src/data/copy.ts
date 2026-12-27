@@ -1,3 +1,4 @@
+import type { StackLayer } from "@/domain";
 import type { Locale } from "@/types";
 
 export type CaseSlug =
@@ -130,6 +131,25 @@ export type HomeCopy = {
     readonly github: string;
     readonly resume: string;
     readonly resumeFile: string;
+  };
+  /** Section index behind the "índice" paper tag. */
+  readonly index: {
+    readonly label: string;
+    readonly items: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly hint: string;
+    }[];
+  };
+  readonly lab: {
+    readonly title: string;
+    readonly description: string;
+    readonly hint: string;
+    readonly repositories: (count: number) => string;
+    readonly layers: Record<
+      StackLayer,
+      { readonly name: string; readonly role: string }
+    >;
   };
   readonly footer: {
     readonly build: string;
@@ -445,6 +465,36 @@ export const homeCopy: Record<Locale, HomeCopy> = {
       resume: "Currículo",
       resumeFile: "PDF em português",
     },
+    index: {
+      label: "índice",
+      items: [
+        { id: "projects", label: "Projetos", hint: "6 cases no laptop" },
+        { id: "pillars", label: "Especialidades", hint: "o que eu faço" },
+        { id: "stack", label: "Stack em 3D", hint: "gire e abra" },
+        { id: "principles", label: "Princípios", hint: "como eu trabalho" },
+        { id: "journey", label: "Trajetória", hint: "experiência e formação" },
+        { id: "contact", label: "Contato", hint: "me liga" },
+      ],
+    },
+    lab: {
+      title: "Full-stack, literalmente.",
+      description:
+        "Seis camadas, da interface à segurança. Abra uma delas para ver as tecnologias e os repositórios públicos onde cada uma foi usada.",
+      hint: "Arraste para girar, escolha uma camada para abrir",
+      repositories: (count) =>
+        count === 1 ? "1 repositório" : `${count} repositórios`,
+      layers: {
+        frontend: { name: "Frontend", role: "O que a pessoa vê e toca" },
+        backend: { name: "Backend", role: "Regras, APIs e dados" },
+        infra: { name: "Infra", role: "Onde tudo isso roda" },
+        ci_cd: { name: "CI/CD", role: "Como o código chega em produção" },
+        observability: {
+          name: "Observabilidade",
+          role: "Como eu sei que está de pé",
+        },
+        security: { name: "Segurança", role: "O que sustenta todo o resto" },
+      },
+    },
     footer: {
       build: "Build",
       localBuild: "Build local",
@@ -675,6 +725,36 @@ export const homeCopy: Record<Locale, HomeCopy> = {
       github: "GitHub",
       resume: "Resume",
       resumeFile: "PDF in English",
+    },
+    index: {
+      label: "index",
+      items: [
+        { id: "projects", label: "Projects", hint: "6 cases on the laptop" },
+        { id: "pillars", label: "Specialties", hint: "what I do" },
+        { id: "stack", label: "3D stack", hint: "spin it, open it" },
+        { id: "principles", label: "Principles", hint: "how I work" },
+        { id: "journey", label: "Journey", hint: "experience and education" },
+        { id: "contact", label: "Contact", hint: "call me" },
+      ],
+    },
+    lab: {
+      title: "Full-stack, literally.",
+      description:
+        "Six layers, from interface to security. Open one to see its technologies and the public repositories where each was used.",
+      hint: "Drag to spin, pick a layer to open it",
+      repositories: (count) =>
+        count === 1 ? "1 repository" : `${count} repositories`,
+      layers: {
+        frontend: { name: "Frontend", role: "What people see and touch" },
+        backend: { name: "Backend", role: "Rules, APIs and data" },
+        infra: { name: "Infra", role: "Where all of it runs" },
+        ci_cd: { name: "CI/CD", role: "How code reaches production" },
+        observability: {
+          name: "Observability",
+          role: "How I know it is up",
+        },
+        security: { name: "Security", role: "What holds up the rest" },
+      },
     },
     footer: {
       build: "Build",

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import type { Locale } from "@/types";
 
 import "@/styles/globals.css";
+import "@/styles/studio.css";
 
 const skipLabel: Record<Locale, string> = {
   "pt-BR": "Pular para o conteúdo",

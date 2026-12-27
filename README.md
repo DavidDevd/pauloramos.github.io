@@ -12,6 +12,11 @@ shows the commit and pipeline run that deployed the page you are reading.
 
 ![Home page](docs/screenshots/home-desktop.png)
 
+The stack is a 3D object. Each layer opens the technologies in it and the
+public repositories where each one was used.
+
+![3D stack of six layers, from frontend to security](docs/screenshots/stack-desktop.png)
+
 ## Case studies
 
 | Case                                                                                                                       | What it proves                                                                                                             |
@@ -36,7 +41,7 @@ push to main ──► same CI (reusable workflow) ──► deploy the artifact
 
 - **Build once, promote.** The deploy job publishes the exact `out/` artifact
   that passed every gate. Nothing is rebuilt between testing and production.
-- **Build provenance.** The hero shows the commit, branch and Actions run of
+- **Build provenance.** The journey section shows the commit, branch and Actions run of
   the build (`GITHUB_SHA`, `GITHUB_RUN_ID`), validated before rendering. An
   E2E test asserts the published page links its own commit and run.
 - **Supply chain.** Actions are pinned to commit SHAs and kept current by

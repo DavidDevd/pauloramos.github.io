@@ -26,7 +26,7 @@ type ScreenTheme = {
 
 const SCREENS: Record<string, ScreenTheme> = {
   flowstock: {
-    url: "https://flowstock.app/inventory",
+    url: "http://localhost/inventory",
     branch: "main · fullstack",
     badge: "REACT + FASTAPI + PG17",
     accent: "#6ee7b7",
@@ -275,7 +275,7 @@ export function LiveSiteLaptopPreview({ locale }: { locale: Locale }) {
               : "Live production website preview for VDS.NET (vdstelecom.com.br)"
           }
           className="size-full object-cover object-top"
-          loading="lazy"
+          fetchPriority="low"
           decoding="async"
         />
       </div>

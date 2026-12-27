@@ -66,17 +66,41 @@ Metadata URLs (canonical, hreflang, Open Graph) are absolute: a root-relative
 `src/lib/build-info.ts` reads `GITHUB_ACTIONS`, `GITHUB_SHA`,
 `GITHUB_RUN_ID`, `GITHUB_REPOSITORY` and `GITHUB_REF_NAME` at build time.
 Values are validated by pattern before they become links; anything
-malformed falls back to "local build". The deploy record in the hero and the
+malformed falls back to "local build". The deploy record in the journey section and the
 footer render it. In CI, an E2E test asserts the record links the commit and
 run that produced the page.
 
 ## Client JavaScript
 
-Only four components are client components: the navigation rail (menu,
-active section), the architecture diagram (selection), the email copy button
-and the live tenure counter. Everything else is a server component rendered
-at build time. There is no animation library; the single load animation is
-CSS and is disabled under `prefers-reduced-motion`.
+Case studies are server components rendered at build time, with small client
+islands: the architecture diagram, the email copy button, the tenure counter.
+The home adds the laptop stage, the badge, the paper tags, the 3D stack and
+the contact phone. three.js is the only 3D or animation dependency and is
+never part of the initial load.
+
+## Home stage and 3D
+
+- `laptop-dive.tsx` pins a stage inside a tall track. `lib/scroll-steps.ts`
+  maps the scroll position to a step: 0 is the portrait, 1 to 6 are projects.
+  The component plays the transition to that step, so buttons, arrow keys,
+  swipes and `#projects` links only have to move the scroll position.
+- The six project screens are in the page from the start, but the browser skips
+  them (`content-visibility`) until the camera moves towards the laptop. The
+  custom properties animated with the camera are registered as not inherited.
+  Inherited, they restyled every element of those screens on every frame.
+- `three/stack-scene.ts` is plain three.js, with no React and no DOM. It runs in
+  `stack-worker.ts` on an `OffscreenCanvas`, because compiling its shaders blocks
+  a thread for up to a second. `stack-client.ts` creates the canvas, draws the
+  lettering (only the page has the fonts), forwards the pointer and falls back
+  to the page thread in browsers without worker WebGL.
+- The stack is lit by plain lights, not a reflection map. Generating one kept the
+  graphics card busy long enough to make the page stutter, worker or not.
+- It is loaded on the first pause in scrolling near the section, so a visitor who
+  jumps past it never pays for it. It draws only while visible and lowers its
+  own quality on slow devices. Without a GPU it draws single
+  frames, on demand.
+- The technologies and repositories in the stack come from
+  `buildCapabilityMatrix(projectsCatalog)`; nothing is typed by hand there.
 
 ## Delivery
 

@@ -17,6 +17,13 @@ const base = `http://localhost:${port}/pauloramos.github.io/`;
 const shots = [
   { name: "home-desktop", path: "", viewport: { width: 1440, height: 900 } },
   {
+    name: "stack-desktop",
+    path: "",
+    anchor: "stack",
+    ready: ".st-lab-canvas[data-ready]", // the 3D scene has been drawn
+    viewport: { width: 1440, height: 900 },
+  },
+  {
     name: "architecture-desktop",
     path: "projects/projeto-korp/",
     anchor: "architecture",
@@ -42,6 +49,10 @@ try {
         document.documentElement.style.scrollBehavior = "auto";
         document.getElementById(id)?.scrollIntoView({ block: "start" });
       }, shot.anchor);
+    }
+    if (shot.ready) {
+      await page.waitForSelector(shot.ready, { timeout: 60_000 });
+      await page.waitForTimeout(1500); // the canvas fades in
     }
     const file = join(outDir, `${shot.name}.png`);
     await page.screenshot({ path: file, fullPage: Boolean(shot.fullPage) });

@@ -1,0 +1,989 @@
+/* ==========================================================================
+   STUDIO PAGE: everything below the pinned laptop stage.
+   Same set, same props: emerald backdrop, white paper, ink and a brush pen.
+   ========================================================================== */
+
+html:has(.hd-stage) {
+  scroll-padding-top: 0;
+}
+
+html:has(.hd-stage) footer {
+  margin-top: 0;
+}
+
+.st-wrap {
+  width: min(100% - 2.5rem, 1240px);
+  margin-inline: auto;
+}
+
+.st-title {
+  max-width: 12ch;
+  font-size: clamp(2.9rem, 8.2vw, 7.25rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: -0.032em;
+  text-wrap: balance;
+}
+
+.st-lead {
+  max-width: 44ch;
+  font-size: clamp(1.05rem, 1.5vw, 1.3rem);
+  line-height: 1.45;
+  font-weight: 500;
+  text-wrap: pretty;
+}
+
+/* --- Paper tags and index ------------------------------------------------ */
+
+.st-nav {
+  position: relative;
+  z-index: 30;
+}
+
+.st-nav .hd-tag {
+  animation: st-tag-drop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  transition:
+    translate 0.4s var(--ease-out),
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.st-nav .hd-t2 {
+  animation-delay: 70ms;
+}
+.st-nav .hd-t5 {
+  animation-delay: 140ms;
+}
+.st-nav .hd-t3 {
+  animation-delay: 210ms;
+}
+.st-nav .hd-t4 {
+  animation-delay: 280ms;
+}
+
+@keyframes st-tag-drop {
+  from {
+    transform: translateY(-64px) rotate(-5deg);
+  }
+}
+
+.st-nav.is-away:not(:focus-within) .hd-tag {
+  translate: 0 -64px;
+}
+
+.st-index {
+  position: fixed;
+  left: calc(341 * var(--n));
+  top: calc(56 * var(--n));
+  width: 300px;
+  padding: 34px 26px 20px;
+  background: #fff;
+  color: var(--ink);
+  border-radius: 3px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.32);
+  transform-origin: 20% 0;
+  animation: st-index-in 420ms var(--ease-out);
+}
+
+@keyframes st-index-in {
+  from {
+    transform: translateY(-14px) rotate(-3deg);
+  }
+}
+
+.st-index .hd-hole {
+  width: 14px;
+  height: 14px;
+}
+
+.st-index a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0 8px;
+  border-bottom: 1.5px dotted #2a2a2a;
+  font-weight: 750;
+  letter-spacing: -0.02em;
+}
+
+.st-index a:hover,
+.st-index a[aria-current] {
+  background: var(--mint);
+  box-shadow:
+    -8px 0 0 var(--mint),
+    8px 0 0 var(--mint);
+}
+
+.st-index :focus-visible,
+.hd-tag:focus-visible {
+  outline-color: var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--mint);
+}
+
+.st-index small {
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #44524b;
+}
+
+/* --- Specialties: dossiers on the desk ----------------------------------- */
+
+.st-pillars {
+  overflow-x: clip; /* the dossiers rotate in; that must not widen the page */
+  padding: clamp(5rem, 11vw, 9.5rem) 0 clamp(5rem, 10vw, 9rem);
+  background: linear-gradient(180deg, #9fd8bf 0%, #d3ede0 34%, #eef7f2 100%);
+  color: var(--ink);
+}
+
+.st-pillars header,
+.st-journey header {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.st-pillars .st-lead {
+  color: #1c3a2c;
+}
+
+.st-dossiers {
+  display: grid;
+  gap: 2.75rem 2.25rem;
+  margin-top: clamp(3rem, 6vw, 5rem);
+}
+
+.st-dossier {
+  perspective: 1300px;
+}
+
+.st-tilt {
+  height: 100%;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-out);
+}
+
+.st-dossier article {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  filter: drop-shadow(0 26px 26px rgba(11, 47, 32, 0.2));
+}
+
+/* Loose sheets behind the front page */
+.st-dossier article::before {
+  content: "";
+  position: absolute;
+  inset: 40px 0 0;
+  background: #c9d0cb;
+  border-radius: 4px;
+  transform: rotate(1.4deg) translate(5px, 7px);
+}
+
+.st-dossier-tab {
+  position: relative;
+  align-self: flex-start;
+  margin-left: 26px;
+  padding: 9px 20px 8px;
+  background: #fff;
+  border-radius: 7px 7px 0 0;
+  font-size: 0.8rem;
+  font-weight: 750;
+  letter-spacing: 0.02em;
+}
+
+.st-dossier-page {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: clamp(1.6rem, 2.6vw, 2.4rem);
+  background: #fff;
+  border-radius: 4px;
+}
+
+.st-dossier-page h3 {
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+  line-height: 1.02;
+  text-transform: uppercase;
+}
+
+.st-dossier-page > p:not([class]) {
+  margin-top: 0.9rem;
+  max-width: 58ch;
+  color: #25312c;
+}
+
+.st-dossier-points {
+  margin: 1.4rem 0;
+}
+
+.st-dossier-points li {
+  padding: 0.6rem 0;
+  border-bottom: 1.5px dotted #5a6a62;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.st-dossier-stack {
+  margin-top: auto;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #3c4a43;
+}
+
+.st-dossier-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin-top: 0.9rem;
+  font-size: 0.95rem;
+}
+
+.st-dossier-proof span {
+  color: #3c4a43;
+}
+
+.st-dossier-proof a,
+.st-principle-proof a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: #2f8a63;
+  text-underline-offset: 4px;
+}
+
+.st-dossier-proof a:hover,
+.st-principle-proof a:hover {
+  background: var(--mint);
+}
+
+.st-pillars :focus-visible,
+.st-principles :focus-visible,
+.st-contact-card :focus-visible {
+  outline-color: var(--green-800);
+}
+
+/* --- 3D stack ------------------------------------------------------------ */
+
+.st-lab {
+  background: var(--green-900);
+  color: rgb(var(--fg));
+}
+
+.st-lab-head {
+  display: grid;
+  align-content: start;
+  gap: 1.5rem;
+  padding-top: clamp(5rem, 9vw, 6.5rem);
+}
+
+.st-lab-head .st-title {
+  font-size: clamp(2.9rem, 6.2vw, 5.6rem);
+}
+
+.st-lab .st-lead,
+.st-journey .st-lead {
+  color: rgb(var(--muted));
+}
+
+.st-lab-grid {
+  display: grid;
+  gap: 1.5rem;
+  padding-bottom: clamp(2.5rem, 5vw, 4rem);
+}
+
+.st-lab-canvas {
+  position: relative;
+  height: min(88vh, 116vw);
+  margin-inline: -1.25rem;
+  background: radial-gradient(
+    ellipse closest-side at 50% 52%,
+    #2f8a63 0%,
+    rgba(26, 90, 64, 0.6) 45%,
+    transparent 100%
+  );
+}
+
+.st-lab-canvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  /* The contact shadow fades out instead of ending at the canvas edge. */
+  mask-image: linear-gradient(#000 calc(100% - 3rem), transparent);
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+
+.st-lab-canvas[data-ready] canvas {
+  opacity: 1;
+}
+
+.st-lab-hint {
+  position: absolute;
+  inset: auto 0 0.5rem;
+  text-align: center;
+  font-size: 0.9rem;
+  color: rgb(var(--muted));
+  pointer-events: none;
+}
+
+.st-layers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.st-layers button {
+  min-height: 44px;
+  padding: 0 1rem;
+  background: rgb(var(--surface));
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  transition:
+    transform 0.25s var(--ease-out),
+    background-color 0.2s;
+}
+
+.st-layers button:hover {
+  background: rgb(var(--raised));
+}
+
+.st-layers button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25);
+  transform: translateY(-2px) rotate(-1.5deg);
+}
+
+.st-proof {
+  margin-top: 1.75rem;
+}
+
+.st-proof h3 {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+}
+
+.st-proof dl {
+  margin-top: 1rem;
+}
+
+.st-proof dl > div {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, 0.8fr) 1fr;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0;
+  border-bottom: 1.5px dotted rgb(var(--line-strong));
+}
+
+.st-proof dt {
+  font-weight: 700;
+}
+
+.st-proof dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.9rem;
+}
+
+.st-proof a {
+  color: var(--mint);
+  text-decoration: underline;
+  text-decoration-color: rgb(var(--line-strong));
+  text-underline-offset: 4px;
+}
+
+.st-proof a:hover {
+  color: #fff;
+  text-decoration-color: #fff;
+}
+
+.st-lab-foot {
+  padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.st-evidence summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1.1rem 0;
+  border-block: 1.5px dotted rgb(var(--line-strong));
+  font-size: 1.15rem;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+
+.st-evidence summary::-webkit-details-marker {
+  display: none;
+}
+
+.st-evidence summary svg {
+  transition: transform 0.3s var(--ease-out);
+}
+
+.st-evidence[open] summary svg {
+  transform: rotate(90deg);
+}
+
+/* --- Principles ---------------------------------------------------------- */
+
+.st-principles {
+  padding: clamp(5rem, 10vw, 8.5rem) 0;
+  background: #f4f9f6;
+  color: var(--ink);
+}
+
+.st-principles ul {
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  border-top: 3px solid var(--ink);
+}
+
+.st-principles li {
+  display: grid;
+  gap: 0.9rem 3rem;
+  padding: clamp(1.6rem, 3vw, 2.6rem) 0;
+  border-bottom: 1.5px dotted #2a2a2a;
+}
+
+.st-principles h3 {
+  max-width: 18ch;
+  font-size: clamp(1.7rem, 3.4vw, 3rem);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.st-principles li p {
+  max-width: 54ch;
+  color: #25312c;
+}
+
+.st-principles li .st-principle-proof {
+  margin-top: 0.8rem;
+  font-size: 0.95rem;
+}
+
+/* --- Journey ------------------------------------------------------------- */
+
+.st-journey {
+  padding: clamp(5rem, 10vw, 8.5rem) 0;
+  background: var(--green-900);
+}
+
+.st-journey-grid {
+  display: grid;
+  gap: 3rem 4.5rem;
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+}
+
+.st-job h3 {
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: clamp(3rem, 6vw, 5rem);
+  line-height: 1;
+}
+
+.st-job-role {
+  margin-top: 0.6rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.st-job-time {
+  color: rgb(var(--muted));
+}
+
+.st-job ul {
+  margin-top: 1.4rem;
+}
+
+.st-job li {
+  max-width: 62ch;
+  padding: 0.75rem 0;
+  border-bottom: 1.5px dotted rgb(var(--line-strong));
+  color: #e2f1ea;
+}
+
+.st-journey-sub {
+  margin-top: 3rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.st-education {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+.st-education li {
+  display: grid;
+  color: rgb(var(--muted));
+}
+
+.st-education strong {
+  font-size: 1.15rem;
+  color: #fff;
+}
+
+.st-journey-side > p {
+  margin-top: 1.25rem;
+  font-size: 0.95rem;
+  color: rgb(var(--muted));
+}
+
+/* --- Contact ------------------------------------------------------------- */
+
+.st-contact {
+  overflow: clip;
+  background: linear-gradient(
+    180deg,
+    var(--green-900) 0%,
+    #14503a 42%,
+    #9fd8bf 100%
+  );
+}
+
+.st-contact-grid {
+  display: grid;
+  gap: 2rem;
+  padding: clamp(3rem, 7vw, 6rem) 0 clamp(4rem, 8vw, 7rem);
+}
+
+.st-phone {
+  height: 318px; /* the card covers the rest */
+  margin-bottom: -2rem;
+  perspective: 1200px;
+}
+
+.st-phone .st-tilt > div {
+  position: relative;
+  width: 172px;
+  margin-left: 6%;
+  rotate: -7deg;
+  filter: drop-shadow(26px 34px 30px rgba(4, 24, 15, 0.5));
+}
+
+.st-phone .is-ringing {
+  animation: st-ring 420ms linear 2;
+}
+
+@keyframes st-ring {
+  20% {
+    transform: translate(-2px, 1px) rotate(-1deg);
+  }
+  40% {
+    transform: translate(3px, -1px) rotate(1.1deg);
+  }
+  60% {
+    transform: translate(-3px, 0) rotate(-1deg);
+  }
+  80% {
+    transform: translate(2px, 1px) rotate(0.7deg);
+  }
+}
+
+.st-phone img {
+  width: 100%;
+  height: auto;
+}
+
+.st-phone-display {
+  position: absolute;
+  left: 13.2%;
+  top: 41%;
+  width: 40.6%;
+  height: 5.6%;
+  display: grid;
+  place-items: center;
+  background: #07180f;
+  color: #7dffb4;
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 10px rgba(80, 255, 160, 0.75);
+  transform: skew(9deg, 1.5deg);
+}
+
+.st-phone-key {
+  position: absolute;
+  top: 52.8%;
+  width: 11.4%;
+  height: 3.4%;
+  border-radius: 5px;
+}
+
+.st-phone-key[data-key="1"] {
+  left: 17.7%;
+}
+.st-phone-key[data-key="2"] {
+  left: 32%;
+}
+.st-phone-key[data-key="3"] {
+  left: 46.5%;
+}
+.st-phone-key[data-key="4"] {
+  left: 17.7%;
+  top: 57.6%;
+}
+
+.st-phone-key[data-active] {
+  background: rgba(110, 231, 183, 0.5);
+  box-shadow: 0 0 18px 4px rgba(110, 231, 183, 0.7);
+  mix-blend-mode: multiply;
+}
+
+.st-contact-card {
+  position: relative;
+  align-self: center;
+  padding: clamp(2.4rem, 5vw, 4rem) clamp(1.5rem, 4.5vw, 3.75rem);
+  background: #fff;
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 30px 60px rgba(4, 24, 15, 0.4);
+}
+
+.st-contact-card .hd-hole {
+  width: 20px;
+  height: 20px;
+}
+
+.st-contact-script {
+  position: absolute;
+  right: 8%;
+  top: -1.3em;
+  font-family: var(--font-caveat-brush), cursive;
+  font-size: clamp(3.6rem, 8vw, 6.5rem);
+  line-height: 1;
+  color: #fff;
+  text-shadow: 0 4px 18px rgba(4, 24, 15, 0.35);
+  rotate: -7deg;
+}
+
+.st-contact-card h2 {
+  font-family: var(--font-anton), Impact, sans-serif;
+  font-size: clamp(2.7rem, 6vw, 5.25rem);
+  line-height: 1;
+}
+
+.st-contact-text {
+  margin-top: 1.1rem;
+  max-width: 56ch;
+  color: #25312c;
+}
+
+.st-contact-mail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-top: 1.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 3px solid var(--ink);
+}
+
+.st-contact-mail > a {
+  font-size: clamp(1.2rem, 2.4vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.st-contact-mail > a:hover {
+  background: var(--mint);
+}
+
+.st-contact-card li a {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr auto 1.1rem;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 56px;
+  border-bottom: 1.5px dotted #2a2a2a;
+  font-weight: 700;
+}
+
+.st-contact-card li a:hover {
+  background: var(--mint);
+}
+
+.st-contact-card li span:nth-of-type(2) {
+  font-weight: 500;
+  color: #3c4a43;
+}
+
+.st-contact-card kbd {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 5px;
+  background: #ece9dc;
+  box-shadow:
+    0 2px 0 #a9a697,
+    inset 0 1px 0 #fff;
+  font-family: var(--font-inter-tight), sans-serif;
+  font-size: 1rem;
+}
+
+/* On a phone the value goes under the name: a phone number never breaks in two. */
+@media (max-width: 480px) {
+  .st-contact-card li a {
+    grid-template-columns: 2.4rem 1fr 1.1rem;
+    row-gap: 0;
+    padding-block: 0.65rem;
+    line-height: 1.35;
+  }
+
+  .st-contact-card li kbd {
+    grid-area: 1 / 1 / span 2;
+  }
+
+  .st-contact-card li span:nth-of-type(2) {
+    grid-area: 2 / 2;
+    white-space: nowrap;
+  }
+
+  .st-contact-card li svg {
+    grid-area: 1 / 3 / span 2;
+  }
+}
+
+/* --- Larger screens ------------------------------------------------------ */
+
+@media (min-width: 900px) {
+  .st-pillars header,
+  .st-journey header {
+    grid-template-columns: 1.35fr 1fr;
+    align-items: end;
+    gap: 3rem;
+  }
+
+  .st-lead {
+    padding-bottom: 0.5rem;
+  }
+
+  .st-dossiers {
+    grid-template-columns: 1.18fr 1fr;
+  }
+
+  /* The core dossier stays on the desk while the others pass. */
+  .st-dossier:first-child {
+    position: sticky;
+    top: 4.5rem;
+    grid-row: span 2;
+    align-self: start;
+  }
+
+  .st-dossier:first-child h3 {
+    font-size: clamp(3rem, 5.4vw, 5rem);
+  }
+
+  .st-dossier:first-child .st-dossier-page > p:not([class]) {
+    font-size: 1.2rem;
+    line-height: 1.5;
+  }
+
+  .st-dossier:first-child .st-dossier-points li {
+    padding: 1rem 0;
+    font-size: 1.2rem;
+  }
+
+  /* The stack stays pinned at full height while the copy scrolls beside it. */
+  .st-lab-grid {
+    grid-template-columns: 1.3fr 1fr;
+    grid-template-rows: auto 1fr;
+    gap: 2rem 3rem;
+  }
+
+  .st-lab-canvas {
+    position: sticky;
+    top: 0;
+    grid-row: 1 / span 2;
+    grid-column: 1;
+    height: min(100vh, 940px);
+    margin-inline: -4rem 0;
+  }
+
+  .st-lab-head,
+  .st-lab-panel {
+    grid-column: 2;
+  }
+
+  .st-lab-hint {
+    bottom: 1.25rem;
+  }
+
+  .st-proof {
+    min-height: 21rem;
+  }
+
+  .st-principles li {
+    grid-template-columns: 1.1fr 1fr;
+  }
+
+  .st-journey-grid {
+    grid-template-columns: 1.35fr 1fr;
+  }
+
+  .st-contact-grid {
+    grid-template-columns: 300px 1fr;
+    gap: clamp(2.5rem, 7vw, 6.5rem);
+  }
+
+  .st-phone {
+    height: auto;
+    margin-bottom: 0;
+  }
+
+  .st-phone .st-tilt > div {
+    width: min(100%, 300px);
+    margin-inline: auto;
+  }
+
+  .st-phone-display {
+    font-size: 1.35rem;
+  }
+}
+
+@media (max-width: 820px) {
+  /* Two rows of tags. Text is not equally wide on every system, so the tags take
+     the width they need and the gaps give way before two of them can touch. */
+  .st-nav {
+    position: fixed;
+    inset: 12px 12px auto;
+    display: grid;
+    grid-template-columns: repeat(3, auto minmax(4px, 10px)) 1fr auto;
+    row-gap: 10px;
+    pointer-events: none;
+  }
+
+  .st-nav .hd-tag,
+  .st-nav .hd-lang {
+    position: static;
+    grid-row: 1;
+  }
+
+  .hd-t1 {
+    grid-column: 1;
+  }
+
+  .hd-t2 {
+    grid-column: 3;
+  }
+
+  .hd-t5 {
+    grid-column: 5;
+  }
+
+  .hd-lang {
+    grid-column: 8;
+  }
+
+  .st-nav .hd-t3,
+  .st-nav .hd-t4 {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .hd-t3 {
+    justify-self: start;
+  }
+
+  .hd-t4 {
+    justify-self: end;
+  }
+
+  .st-index {
+    left: 12px;
+    right: 12px;
+    top: 54px;
+    width: auto;
+    pointer-events: auto;
+  }
+
+  .st-nav .hd-t3,
+  .st-nav .hd-t4 {
+    transition:
+      translate 0.4s var(--ease-out),
+      visibility 0s;
+  }
+
+  /* The second row of tags belongs to the portrait only. */
+  html:not([data-zone="hero"]) .st-nav .hd-t3,
+  html:not([data-zone="hero"]) .st-nav .hd-t4 {
+    translate: 0 -110px;
+    visibility: hidden;
+  }
+
+  .st-nav.is-away:not(:focus-within) .hd-lang {
+    translate: 0 -64px;
+  }
+
+  .hd-lang {
+    transition: translate 0.4s var(--ease-out);
+  }
+}
+
+/* The narrowest phones give up the icon and some padding to keep one row. */
+@media (max-width: 350px) {
+  .hd-tag {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .hd-t5 svg {
+    display: none;
+  }
+}
+
+/* Props lift off the desk as they scroll in. Transform only: text never fades. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .st-dossier,
+    .st-contact-card {
+      animation: st-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+
+    .st-dossier:nth-child(2) {
+      --from: 5deg;
+    }
+
+    .st-phone {
+      animation: st-phone-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+  }
+}
+
+@keyframes st-rise {
+  from {
+    transform: perspective(1400px) translateY(90px) rotateX(-16deg)
+      rotateZ(var(--from, -3deg));
+  }
+}
+
+@keyframes st-phone-in {
+  from {
+    transform: translate(-70px, 160px) rotate(-22deg);
+  }
+}

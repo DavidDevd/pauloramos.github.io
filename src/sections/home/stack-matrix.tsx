@@ -1,4 +1,3 @@
-import { SectionIntro } from "@/components/home/section-intro";
 import { Icon } from "@/components/icons/icon";
 import { homeCopy } from "@/data/copy";
 import { projectsCatalog } from "@/data/projects";
@@ -60,17 +59,8 @@ export function StackMatrix({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <section
-      id="stack"
-      aria-labelledby="stack-title"
-      className="border-t border-line py-20 sm:py-24"
-    >
-      <SectionIntro
-        id="stack-title"
-        eyebrow={copy.eyebrow}
-        title={copy.title}
-        description={copy.description}
-      />
+    <>
+      <p className="mt-4 max-w-prose text-muted">{copy.description}</p>
 
       <section
         className="gp-card mt-10 rounded-md p-6"
@@ -226,6 +216,6 @@ export function StackMatrix({ locale }: { locale: Locale }) {
             ))}
         </table>
       </div>
-    </section>
+    </>
   );
 }
