@@ -64,19 +64,6 @@ export type HomeCopy = {
       readonly gates: readonly string[];
     };
   };
-  readonly projects: {
-    readonly eyebrow: string;
-    readonly title: string;
-    readonly description: string;
-    readonly diagramHint: string;
-    readonly read: string;
-    readonly repository: string;
-    readonly problem: string;
-    readonly proves: string;
-    readonly architectureLabel: string;
-    readonly emptyTitle: string;
-    readonly emptyHint: string;
-  };
   readonly pillars: {
     readonly eyebrow: string;
     readonly title: string;
@@ -298,22 +285,6 @@ export const homeCopy: Record<Locale, HomeCopy> = {
           "Lighthouse",
         ],
       },
-    },
-    projects: {
-      eyebrow: "01 // VITRINE INTERATIVA",
-      title: "Projetos & Estudos de Caso",
-      description:
-        "Cinco sistemas públicos e auditáveis conectando engenharia Fullstack, Cloud/DevOps e arquitetura de IA planejada. Filtre por camadas, domínios ou capacidades de IA e inspecione decisões, trade-offs e runbooks reais.",
-      diagramHint:
-        "Selecione um componente para ver o que ele faz e o arquivo que comprova.",
-      read: "Ler estudo de caso",
-      repository: "Repositório",
-      problem: "Problema",
-      proves: "O que prova",
-      architectureLabel: "Inspecionar arquitetura",
-      emptyTitle: "Nenhum projeto corresponde aos filtros ativos.",
-      emptyHint:
-        "Algumas capacidades de IA ainda estão em estágio planejado (política verified-only). Limpe os filtros para explorar todo o catálogo.",
     },
     pillars: {
       eyebrow: "02 // ESPECIALIDADES",
@@ -559,22 +530,6 @@ export const homeCopy: Record<Locale, HomeCopy> = {
           "Lighthouse",
         ],
       },
-    },
-    projects: {
-      eyebrow: "01 // INTERACTIVE SHOWCASE",
-      title: "Projects & Case Studies",
-      description:
-        "Five public, auditable systems bridging Fullstack engineering, Cloud/DevOps and planned AI architecture. Filter by stack layers, domains or AI capabilities and inspect real decisions, trade-offs and runbooks.",
-      diagramHint:
-        "Select a component to see what it does and the file that proves it.",
-      read: "Read case study",
-      repository: "Repository",
-      problem: "Problem",
-      proves: "What it proves",
-      architectureLabel: "Inspect architecture",
-      emptyTitle: "No projects match the active filters.",
-      emptyHint:
-        "Some AI capabilities are still in the planned stage (verified-only policy). Reset filters to explore the complete catalog.",
     },
     pillars: {
       eyebrow: "02 // SPECIALTIES",

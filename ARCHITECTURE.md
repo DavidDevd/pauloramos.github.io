@@ -53,9 +53,9 @@ Metadata URLs (canonical, hreflang, Open Graph) are absolute: a root-relative
   verified-only `MetricsSnapshot` and `CaseStudyRef`.
 - `src/lib/portfolio-service.ts` provides layered TTL caching (memory +
   sessionStorage) with runtime schema validation and deterministic fallback to
-  the bundled catalog.
-- `src/hooks/use-portfolio-catalog.ts` is a headless React adapter for UI
-  consumption (see `HANDOFF_CODEX.md`).
+  the bundled catalog. No page uses it or the reducer in `store.ts` today: the
+  searchable catalog they served was removed, because the laptop on the home
+  already shows every project. Both are kept with their unit tests.
 - `scripts/export-portfolio-data.mjs` idempotently generates and drift-checks
   `public/data/portfolio.json` and `public/data/portfolio.schema.json`.
 - `scripts/verify-static-export.mjs` verifies the built `out/` artifact (all
