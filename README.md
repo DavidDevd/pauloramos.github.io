@@ -1,4 +1,4 @@
-# Paulo Ramos · DevOps Engineer
+# Paulo Ramos · Fullstack Developer
 
 [![Deploy](https://github.com/DavidDevd/pauloramos.github.io/actions/workflows/deploy.yml/badge.svg)](https://github.com/DavidDevd/pauloramos.github.io/actions/workflows/deploy.yml)
 
