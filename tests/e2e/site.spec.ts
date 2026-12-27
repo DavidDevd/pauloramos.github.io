@@ -12,6 +12,21 @@ const CASE_SLUGS = [
   "flowstock",
 ];
 
+/** Serious accessibility violations, of the page or of one part of it. */
+async function seriousViolations(page: Page, part?: string) {
+  const axe = new AxeBuilder({ page }).withTags([
+    "wcag2a",
+    "wcag2aa",
+    "wcag21a",
+    "wcag21aa",
+    "wcag22aa",
+  ]);
+  const { violations } = await (part ? axe.include(part) : axe).analyze();
+  return violations
+    .filter(({ impact }) => ["serious", "critical"].includes(impact ?? ""))
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`);
+}
+
 /** On small screens the header menu collapses behind a toggle button. */
 async function openMenuIfCollapsed(page: Page) {
   const toggle = page.locator('button[aria-controls="rail-panel"]');
@@ -174,6 +189,206 @@ test.describe("interactions", () => {
     });
   });
 
+  test("native scroll drives the laptop, in both directions", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const stage = page.locator(".hd-stage");
+    const scrollToStep = (step: number) =>
+      page.evaluate((target) => {
+        const track = document.querySelector<HTMLElement>(".hd-track")!;
+        const pinned = document.querySelector<HTMLElement>(".hd-stage")!;
+        const distance = track.offsetHeight - pinned.offsetHeight;
+        window.scrollTo({ top: (distance * target) / 6, behavior: "instant" });
+      }, step);
+
+    // Nobody sees the project screens from the portrait: they cost nothing.
+    const screens = page.locator(".hd-screen");
+    await expect(screens).toHaveCSS("content-visibility", "hidden");
+
+    await scrollToStep(3);
+    await expect(page.locator(".hd-ticket h2")).toHaveText("PROJETO KORP", {
+      timeout: 8000,
+    });
+    await expect(stage).toHaveClass(/is-case/);
+    await expect(screens).toHaveCSS("content-visibility", "visible");
+    // The animated edges stay on the photo. Inherited, they would restyle every
+    // element of every screen on every frame.
+    const edgeOf = (selector: string) =>
+      page
+        .locator(selector)
+        .evaluate((el) => getComputedStyle(el).getPropertyValue("--ms"));
+    await expect.poll(() => edgeOf(".hd-caseplate")).toMatch(/^1\d\dpx$/);
+    expect(await edgeOf(".hd-screen")).toBe("0px");
+
+    await scrollToStep(0);
+    await expect(stage).not.toHaveClass(/is-case/, { timeout: 8000 });
+    await expect(screens).toHaveCSS("content-visibility", "hidden", {
+      timeout: 8000,
+    });
+  });
+
+  test("a #projects link opens on the first project", async ({ page }) => {
+    await page.goto("./#projects");
+    await expect(page.locator(".hd-stage")).toHaveClass(/is-case/, {
+      timeout: 8000,
+    });
+    await expect(page.locator(".hd-ticket h2")).toHaveText("VDS TELECOM");
+  });
+
+  test("the index reaches every section of the home", async ({ page }) => {
+    await page.goto("./");
+    const toggle = page.getByRole("button", { name: "índice" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const links = page.locator("#studio-index a");
+    await expect(links).toHaveCount(6);
+    for (const href of await links.evaluateAll((all) =>
+      all.map((link) => link.getAttribute("href") ?? ""),
+    )) {
+      await expect(page.locator(href)).toHaveCount(1);
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#studio-index")).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test("the stack shows its evidence from the DOM controls alone", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const stack = page.locator("#stack");
+    const layer = stack.getByRole("button", { name: "Segurança" });
+    await layer.click();
+    await expect(layer).toHaveAttribute("aria-pressed", "true");
+    await expect(
+      stack.getByRole("heading", { name: "O que sustenta todo o resto" }),
+    ).toBeVisible();
+    await expect(stack.locator("dd a").first()).toHaveAttribute(
+      "href",
+      new RegExp(`^${BASE}/projects/`),
+    );
+  });
+
+  test("the evidence table is only built when it is opened", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    const evidence = page.locator("#evidence");
+    await expect(evidence.locator("summary")).toBeVisible();
+    await expect(evidence.locator("table")).toHaveCount(0);
+
+    await evidence.locator("summary").click();
+    await expect(
+      evidence.getByRole("rowheader", { name: "Terraform", exact: true }),
+    ).toBeVisible();
+    expect(await seriousViolations(page, "#evidence")).toEqual([]);
+  });
+
+  test("the 3D stack is drawn off the page thread and can be clicked", async ({
+    page,
+  }) => {
+    test.slow(); // CI compiles the shaders without a GPU.
+    await page.goto("./");
+    const stack = page.locator("#stack");
+    const canvas = stack.locator("canvas");
+    await stack
+      .locator(".st-lab-canvas")
+      .evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await expect(stack.getByText("Arraste para girar")).toBeVisible({
+      timeout: 40_000,
+    });
+
+    // A canvas handed to a worker refuses to give the page a context.
+    const onPage = await canvas.evaluate((el: HTMLCanvasElement) => {
+      try {
+        el.getContext("2d");
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    expect(onPage).toBe(false);
+
+    const box = (await canvas.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.78);
+    await expect(
+      stack.getByRole("button", { name: "Frontend" }),
+    ).toHaveAttribute("aria-pressed", "false", { timeout: 15_000 });
+  });
+
+  test("the badge flips from the keyboard", async ({ page, isMobile }) => {
+    test.skip(isMobile, "small screens show a static badge");
+    await page.goto("./");
+    const badge = page.getByRole("button", { name: "Virar o crachá" });
+    await badge.focus();
+    await page.keyboard.press("Enter");
+    await expect(badge).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("the paper tags never cover each other on small phones", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "wide screens have room to spare");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./");
+    const tags = page.locator(".st-nav > .hd-tag, .st-nav > .hd-lang");
+    await expect(tags).toHaveCount(6);
+    for (const width of [320, 340, 360]) {
+      await page.setViewportSize({ width, height: 780 });
+      const collisions = await tags.evaluateAll((all) => {
+        const boxes = all.map((el) => el.getBoundingClientRect());
+        return all.flatMap((el, i) =>
+          all
+            .filter((_, j) => {
+              const [a, b] = [boxes[i]!, boxes[j]!];
+              const apart =
+                a.right <= b.left ||
+                b.right <= a.left ||
+                a.bottom <= b.top ||
+                b.bottom <= a.top;
+              return j > i && !apart;
+            })
+            .map((other) => `${el.textContent} / ${other.textContent}`),
+        );
+      });
+      expect(collisions, `${width}px wide`).toEqual([]);
+    }
+  });
+
+  test("contact details stay on one line on small phones", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(!isMobile, "wide screens have room to spare");
+    await page.goto("./");
+    const values = page.locator(".st-contact-card li span:nth-of-type(2)");
+    await expect(values).toHaveCount(4);
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 780 });
+      const lines = await values.evaluateAll((all) =>
+        all.map((el) => {
+          const text = document.createRange();
+          text.selectNodeContents(el);
+          const tops = [...text.getClientRects()].map((r) => Math.round(r.top));
+          return new Set(tops).size;
+        }),
+      );
+      expect(lines, `${width}px wide`).toEqual([1, 1, 1, 1]);
+    }
+  });
+
+  test("the home never scrolls sideways", async ({ page }) => {
+    await page.goto("./");
+    const overflow = await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth -
+        document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+
   test("architecture diagram explains the selected component", async ({
     page,
   }) => {
@@ -193,7 +408,7 @@ test.describe("interactions", () => {
     );
   });
 
-  test("copy button in contact modal puts the email on the clipboard", async ({
+  test("copy button in the contact section puts the email on the clipboard", async ({
     page,
     context,
     browserName,
@@ -205,16 +420,16 @@ test.describe("interactions", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("./");
     await page.getByRole("link", { name: "falar sobre projeto" }).click();
-    const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
-    await dialog.getByRole("button", { name: "Copiar" }).click();
-    await expect(dialog.getByRole("status")).toHaveText("Copiado");
+    const contact = page.locator("#contact");
+    await expect(contact).toBeInViewport();
+    await contact.getByRole("button", { name: "Copiar" }).click();
+    await expect(contact.getByRole("status")).toHaveText("Copiado");
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
       EMAIL,
     );
   });
 
-  test("deploy record inside stack & bio states honestly when it was a local build", async ({
+  test("deploy record states honestly when it was a local build", async ({
     page,
   }) => {
     test.skip(Boolean(process.env.GITHUB_ACTIONS), "CI builds show real data");
@@ -273,17 +488,7 @@ test.describe("accessibility", () => {
       if (path === "./" || path === "en/") {
         await page.waitForTimeout(2200);
       }
-      const results = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      const serious = results.violations.filter((violation) =>
-        ["serious", "critical"].includes(violation.impact ?? ""),
-      );
-      expect(
-        serious.map(
-          (v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" | ")}`,
-        ),
-      ).toEqual([]);
+      expect(await seriousViolations(page)).toEqual([]);
     });
   }
 });

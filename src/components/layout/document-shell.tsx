@@ -21,9 +21,12 @@ export function DocumentShell({ locale, build, children }: DocumentShellProps) {
 
   if (isHomeStage) {
     return (
-      <main id="main" tabIndex={-1} className="h-dvh w-full outline-none">
-        {children}
-      </main>
+      <>
+        <main id="main" tabIndex={-1} className="w-full outline-none">
+          {children}
+        </main>
+        <Footer locale={locale} build={build} />
+      </>
     );
   }
 
