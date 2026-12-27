@@ -1020,47 +1020,6 @@
     padding: 0 10px;
   }
 
-  .hd-t1 {
-    left: 12px;
-    top: 12px;
-  }
-
-  .hd-t2 {
-    left: 110px;
-    top: 12px;
-  }
-
-  .hd-t5 {
-    left: 186px;
-    top: 12px;
-  }
-
-  .hd-t3 {
-    left: 12px;
-    right: auto;
-    top: 54px;
-  }
-
-  .hd-t4 {
-    right: 12px;
-    top: 54px;
-  }
-
-  /* The narrowest phones: the first row has to make room for PT / EN. */
-  @media (max-width: 350px) {
-    .hd-t2 {
-      left: 106px;
-    }
-
-    .hd-t5 {
-      left: 177px;
-    }
-
-    .hd-t5 svg {
-      display: none;
-    }
-  }
-
   .hd-logo {
     display: none;
   }
@@ -1243,12 +1202,6 @@
   .hd-hint {
     bottom: 18px;
     font-size: 11px;
-  }
-
-  .hd-lang {
-    right: 12px;
-    bottom: auto;
-    top: 12px;
   }
 }
 

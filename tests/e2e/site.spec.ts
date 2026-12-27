@@ -335,26 +335,39 @@ test.describe("interactions", () => {
     await page.goto("./");
     const tags = page.locator(".st-nav > .hd-tag, .st-nav > .hd-lang");
     await expect(tags).toHaveCount(6);
-    for (const width of [320, 340, 360]) {
-      await page.setViewportSize({ width, height: 780 });
-      const collisions = await tags.evaluateAll((all) => {
-        const boxes = all.map((el) => el.getBoundingClientRect());
-        return all.flatMap((el, i) =>
-          all
-            .filter((_, j) => {
-              const [a, b] = [boxes[i]!, boxes[j]!];
-              const apart =
-                a.right <= b.left ||
-                b.right <= a.left ||
-                a.bottom <= b.top ||
-                b.bottom <= a.top;
-              return j > i && !apart;
-            })
-            .map((other) => `${el.textContent} / ${other.textContent}`),
-        );
-      });
-      expect(collisions, `${width}px wide`).toEqual([]);
-    }
+
+    const expectTidyRow = async (letters: string) => {
+      for (const width of [320, 340, 360]) {
+        await page.setViewportSize({ width, height: 780 });
+        const problems = await tags.evaluateAll((all) => {
+          const boxes = all.map((el) => el.getBoundingClientRect());
+          return all.flatMap((el, i) => {
+            const a = boxes[i]!;
+            const found = all
+              .filter((_, j) => {
+                const b = boxes[j]!;
+                const apart =
+                  a.right <= b.left ||
+                  b.right <= a.left ||
+                  a.bottom <= b.top ||
+                  b.bottom <= a.top;
+                return j > i && !apart;
+              })
+              .map((other) => `${el.textContent} covers ${other.textContent}`);
+            return a.left < 0 || a.right > window.innerWidth
+              ? [...found, `${el.textContent} leaves the screen`]
+              : found;
+          });
+        });
+        expect(problems, `${width}px wide, ${letters} letters`).toEqual([]);
+      }
+    };
+
+    await expectTidyRow("normal");
+    // The same text is not equally wide everywhere: Chrome on Linux rounds each
+    // letter to a whole pixel. Wider letters reproduce that on any system.
+    await page.addStyleTag({ content: ".hd-tag { letter-spacing: 0.03em }" });
+    await expectTidyRow("wider");
   });
 
   test("contact details stay on one line on small phones", async ({

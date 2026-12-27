@@ -864,11 +864,58 @@ html:has(.hd-stage) footer {
 }
 
 @media (max-width: 820px) {
+  /* Two rows of tags. Text is not equally wide on every system, so the tags take
+     the width they need and the gaps give way before two of them can touch. */
+  .st-nav {
+    position: fixed;
+    inset: 12px 12px auto;
+    display: grid;
+    grid-template-columns: repeat(3, auto minmax(4px, 10px)) 1fr auto;
+    row-gap: 10px;
+    pointer-events: none;
+  }
+
+  .st-nav .hd-tag,
+  .st-nav .hd-lang {
+    position: static;
+    grid-row: 1;
+  }
+
+  .hd-t1 {
+    grid-column: 1;
+  }
+
+  .hd-t2 {
+    grid-column: 3;
+  }
+
+  .hd-t5 {
+    grid-column: 5;
+  }
+
+  .hd-lang {
+    grid-column: 8;
+  }
+
+  .st-nav .hd-t3,
+  .st-nav .hd-t4 {
+    grid-area: 2 / 1 / auto / -1;
+  }
+
+  .hd-t3 {
+    justify-self: start;
+  }
+
+  .hd-t4 {
+    justify-self: end;
+  }
+
   .st-index {
     left: 12px;
     right: 12px;
     top: 54px;
     width: auto;
+    pointer-events: auto;
   }
 
   .st-nav .hd-t3,
@@ -891,6 +938,18 @@ html:has(.hd-stage) footer {
 
   .hd-lang {
     transition: translate 0.4s var(--ease-out);
+  }
+}
+
+/* The narrowest phones give up the icon and some padding to keep one row. */
+@media (max-width: 350px) {
+  .hd-tag {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  .hd-t5 svg {
+    display: none;
   }
 }
 
